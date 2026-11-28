@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 export default async function ProyectoDetallePage({ params }: { params: { id: string } }) {
   const sb = getSupabaseServer()
 
-  const [{ data: proyecto }, { data: trabajadores }, { data: avance }, { data: verificaciones }, checklistsDrsRes, tablerosRes, perfil] =
+  const [{ data: proyecto }, { data: trabajadores }, { data: avance }, { data: verificaciones }, checklistsDrsRes, tablerosRes, { data: movimientos }, perfil] =
     await Promise.all([
       sb.from('proyectos').select('*').eq('id', params.id).single(),
       sb.from('proyectos_trabajadores').select('*,trabajadores(id,nombre,cargo,telefono)').eq('proyecto_id', params.id).eq('activo', true).order('fecha_asignacion', { ascending: false }),
@@ -16,11 +16,21 @@ export default async function ProyectoDetallePage({ params }: { params: { id: st
       sb.from('verificaciones_ric').select('id,numero,fecha_visita,estado').eq('proyecto_id', params.id).order('fecha_visita', { ascending: false }),
       sb.from('checklists_drs').select('id,numero,fecha_visita,estado').eq('proyecto_id', params.id).order('fecha_visita', { ascending: false }),
       sb.from('tableros').select('*, tableros_checklist(checks,completado_en)').eq('proyecto_id', params.id).order('creado_en', { ascending: false }),
+      sb.from('movimientos').select('cantidad,precio_unit,tipo').eq('proyecto_id', params.id),
       getPerfil(),
     ])
 
   if (perfil && !puedeVer(perfil, 'proyectos')) redirect('/')
   if (!proyecto) notFound()
+
+  // Costo de materiales de la obra: solo "salida" es consumo real; "devolucion"
+  // lo resta. "entrada"/"ajuste" no son costo atribuible al proyecto.
+  const costoMateriales = (movimientos ?? []).reduce((s, m: { cantidad: number | null; precio_unit: number | null; tipo: string }) => {
+    const monto = (m.cantidad ?? 0) * (m.precio_unit ?? 0)
+    if (m.tipo === 'salida')     return s + monto
+    if (m.tipo === 'devolucion') return s - monto
+    return s
+  }, 0)
 
   const editableProyecto = !perfil || puedeEditar(perfil, 'proyectos')
   const editableAvance    = !perfil || puedeEditar(perfil, 'avance_obra') || puedeMarcarAvance(perfil)
@@ -39,6 +49,7 @@ export default async function ProyectoDetallePage({ params }: { params: { id: st
   return (
     <ProyectoHub
       proyecto={proyecto}
+      costoMateriales={costoMateriales}
       initialTrabajadores={trabajadores ?? []}
       initialAvance={avance}
       verificaciones={verificaciones ?? []}

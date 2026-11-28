@@ -5,10 +5,12 @@ import { BadgeEstadoProy } from '@/components/ui/Badge'
 import TrabajadoresObra from './TrabajadoresObra'
 import AvanceObra from './AvanceObra'
 import TablerosObra from './TablerosObra'
+import ResumenObra from './ResumenObra'
 import type { Proyecto, ProyectoTrabajador, AvanceObra as AvanceObraType, AvanceObraItem, VerificacionRic, ChecklistDrs, Tablero } from '@/types'
 
 interface Props {
   proyecto: Proyecto
+  costoMateriales: number
   initialTrabajadores: ProyectoTrabajador[]
   initialAvance: (AvanceObraType & { avances_obra_items: AvanceObraItem[] }) | null
   verificaciones: Pick<VerificacionRic, 'id' | 'numero' | 'fecha_visita' | 'estado'>[]
@@ -23,9 +25,12 @@ interface Props {
 }
 
 export default function ProyectoHub({
-  proyecto, initialTrabajadores, initialAvance, verificaciones, checklistsDrs, initialTableros,
+  proyecto, costoMateriales, initialTrabajadores, initialAvance, verificaciones, checklistsDrs, initialTableros,
   editableProyecto, editableAvance, editableRic, editableDrs, editableTableros, puedeEstructurarAvance,
 }: Props) {
+  const itemsAvance = initialAvance?.avances_obra_items ?? []
+  const hasPlan = itemsAvance.length > 0
+  const avancePct = hasPlan ? Math.round(itemsAvance.filter(i => i.completado).length / itemsAvance.length * 100) : 0
   return (
     <div className="p-5 w-full max-w-5xl mx-auto">
       {/* Cabecera */}
@@ -44,6 +49,14 @@ export default function ProyectoHub({
       </div>
 
       <div className="space-y-5">
+        <ResumenObra
+          proyecto={proyecto}
+          nTrabajadores={initialTrabajadores.length}
+          avancePct={avancePct}
+          hasPlan={hasPlan}
+          costoMateriales={costoMateriales}
+        />
+
         <TrabajadoresObra proyectoId={proyecto.id} initialData={initialTrabajadores} editable={editableProyecto} />
 
         <AvanceObra proyectoId={proyecto.id} initialAvance={initialAvance} puedeEstructurar={puedeEstructurarAvance} editable={editableAvance} />
