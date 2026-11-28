@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { useState, useMemo, useCallback } from 'react'
 import { PackageOpen, Search, Printer, Trash2 } from 'lucide-react'
+import RowActions from '@/components/ui/RowActions'
 import { useToast } from '@/contexts/ToastContext'
 import { fechaHora } from '@/lib/utils'
 
@@ -73,16 +74,10 @@ export default function TablaSalidas({ initialData, editable = true }: Props) {
                 <td className="td text-brand-n500 text-sm">{v.motivo ?? '—'}</td>
                 <td className="td text-right font-medium">{v.vales_despacho_items?.length ?? 0}</td>
                 <td className="td">
-                  <div className="flex gap-0.5">
-                    <Link href={`/salidas/${v.id}/imprimir`} className="btn-icon" title="Ver / Imprimir" aria-label="Ver / Imprimir">
-                      <Printer size={13} />
-                    </Link>
-                    {editable && (
-                      <button onClick={() => eliminar(v)} className="btn-icon" title="Eliminar" aria-label="Eliminar">
-                        <Trash2 size={13} />
-                      </button>
-                    )}
-                  </div>
+                  <RowActions actions={[
+                    { label: 'Ver / Imprimir', Icon: Printer, href: `/salidas/${v.id}/imprimir` },
+                    { label: 'Eliminar', Icon: Trash2, danger: true, hidden: !editable, onClick: () => eliminar(v) },
+                  ]} />
                 </td>
               </tr>
             ))}

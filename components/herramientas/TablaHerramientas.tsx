@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { Wrench, Search, Pencil, Trash2, X } from 'lucide-react'
 import Modal from '@/components/ui/Modal'
 import ConfirmDangerModal from '@/components/ui/ConfirmDangerModal'
+import RowActions from '@/components/ui/RowActions'
 import { BadgeEstadoHer } from '@/components/ui/Badge'
 import { diasHastaMant, fechaCorta } from '@/lib/utils'
 import { useToast } from '@/contexts/ToastContext'
@@ -263,18 +264,10 @@ export default function TablaHerramientas({ initialData, editable = true }: Prop
                                      <span className="badge badge-green">En {dias}d</span>}
                     </td>
                     <td className="td">
-                      <div className="flex gap-0.5">
-                        {editable && (
-                          <>
-                            <button className="btn-icon" title="Editar" aria-label="Editar" onClick={() => { setEditando({ ...h }); setModalOpen(true) }}>
-                              <Pencil size={13} />
-                            </button>
-                            <button className="btn-icon" title="Eliminar" aria-label="Eliminar" onClick={() => eliminar(h)}>
-                              <Trash2 size={13} />
-                            </button>
-                          </>
-                        )}
-                      </div>
+                      <RowActions actions={[
+                        { label: 'Editar', Icon: Pencil, hidden: !editable, onClick: () => { setEditando({ ...h }); setModalOpen(true) } },
+                        { label: 'Eliminar', Icon: Trash2, danger: true, hidden: !editable, onClick: () => eliminar(h) },
+                      ]} />
                     </td>
                   </tr>
                 )

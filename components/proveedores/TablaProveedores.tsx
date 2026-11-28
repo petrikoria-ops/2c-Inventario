@@ -2,6 +2,7 @@
 import { useState, useMemo, useCallback } from 'react'
 import { Building2, Search, Pencil, Trash2 } from 'lucide-react'
 import Modal from '@/components/ui/Modal'
+import RowActions from '@/components/ui/RowActions'
 import { useToast } from '@/contexts/ToastContext'
 import type { Proveedor } from '@/types'
 
@@ -84,18 +85,12 @@ export default function TablaProveedores({ initialData, editable = true }: Props
                   <td className="td text-xs">{p.telefono ?? '—'}</td>
                   <td className="td">{p.email ? <a href={`mailto:${p.email}`} className="text-blue-600 hover:underline text-xs">{p.email}</a> : '—'}</td>
                   <td className="td"><span className="badge badge-blue">{p.plazo_dias}d</span></td>
-                  <td className="td"><div className="flex gap-0.5">
-                    {editable && (
-                      <>
-                        <button className="btn-icon" title="Editar" aria-label="Editar" onClick={() => { setEditando({ ...p }); setModalOpen(true) }}>
-                          <Pencil size={13} />
-                        </button>
-                        <button className="btn-icon" title="Eliminar" aria-label="Eliminar" onClick={() => eliminar(p)}>
-                          <Trash2 size={13} />
-                        </button>
-                      </>
-                    )}
-                  </div></td>
+                  <td className="td">
+                    <RowActions actions={[
+                      { label: 'Editar', Icon: Pencil, hidden: !editable, onClick: () => { setEditando({ ...p }); setModalOpen(true) } },
+                      { label: 'Eliminar', Icon: Trash2, danger: true, hidden: !editable, onClick: () => eliminar(p) },
+                    ]} />
+                  </td>
                 </tr>
               ))}
               {!filtered.length && (
