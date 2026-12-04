@@ -21,6 +21,7 @@ export type Modulo =
   | 'etiquetas' | 'agente' | 'metricas'
   | 'avance_obra' | 'verificacion_ric' | 'prevencion_riesgos' | 'pruebas_alimentadores'
   | 'tableros' | 'pedidos_bodega' | 'solicitudes_ajuste' | 'checklist_drs'
+  | 'checklists_terreno'
 
 export const MODULOS: Modulo[] = [
   'materiales', 'herramientas', 'movimientos', 'proveedores', 'compras',
@@ -28,6 +29,7 @@ export const MODULOS: Modulo[] = [
   'etiquetas', 'agente', 'metricas',
   'avance_obra', 'verificacion_ric', 'prevencion_riesgos', 'pruebas_alimentadores',
   'tableros', 'pedidos_bodega', 'solicitudes_ajuste', 'checklist_drs',
+  'checklists_terreno',
 ]
 
 // Etiquetas legibles — usadas en /admin/permisos (matriz por puesto y
@@ -53,6 +55,7 @@ export const NOMBRE_MODULO: Record<Modulo, string> = {
   pedidos_bodega: 'Pedidos de bodega',
   solicitudes_ajuste: 'Ajustes de inventario',
   checklist_drs: 'Checklist DRS',
+  checklists_terreno: 'Checklists de terreno',
 }
 
 // Las 3 acciones independientes que puede tener un usuario sobre un módulo.

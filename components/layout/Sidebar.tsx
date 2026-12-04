@@ -8,7 +8,7 @@ import {
   Package, Wrench, ArrowUpDown, Upload, PackageOpen, Handshake, HardHat, Users, Bot,
   ClipboardList, Building2, ShoppingCart, ListChecks, ShieldCheck, ShieldAlert, Zap,
   Calculator, CheckSquare, Tag, Menu, X, LogOut, UserCog, AlertOctagon, ChevronDown,
-  ClipboardCheck, Truck, RotateCcw,
+  ClipboardCheck, Truck, RotateCcw, Camera,
 } from 'lucide-react'
 import { getSupabaseBrowser } from '@/lib/supabase/client'
 import { puedeVer, type Perfil, type Modulo, type Departamento } from '@/lib/auth/permisos'
@@ -43,8 +43,9 @@ const NAV: NavGroup[] = [
   {
     section: 'Obras',
     links: [
-      { href: '/proyectos',   Icon: ClipboardList, label: 'Obras',          modulo: 'proyectos' },
-      { href: '/avance-obra', Icon: ListChecks,    label: 'Avance de obra', modulo: 'avance_obra' },
+      { href: '/proyectos',          Icon: ClipboardList, label: 'Obras',                  modulo: 'proyectos' },
+      { href: '/avance-obra',        Icon: ListChecks,    label: 'Avance de obra',         modulo: 'avance_obra' },
+      { href: '/checklists-terreno', Icon: Camera,        label: 'Checklists de terreno',  modulo: 'checklists_terreno' },
     ],
   },
   {

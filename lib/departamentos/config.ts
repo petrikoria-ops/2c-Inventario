@@ -18,7 +18,7 @@ import {
   Calculator, CheckSquare, Bot,
   ShieldCheck, ShieldAlert, BarChart3, Warehouse, Hammer,
   DraftingCompass, HeartPulse, Crown, LayoutGrid, FileBarChart,
-  Truck, RotateCcw, FileText, MapPin, UserPlus, ClipboardCheck,
+  Truck, RotateCcw, FileText, MapPin, UserPlus, ClipboardCheck, Camera,
 } from 'lucide-react'
 
 export interface AccionRapida {
@@ -241,10 +241,11 @@ const DIRECTIVA: DeptConfig = {
       { href: '/agente',     Icon: Bot,          titulo: 'Agente IA',     desc: 'Consultas del negocio', modulo: 'agente' },
     ]},
     { titulo: 'Terreno', items: [
-      { href: '/avance-obra',      Icon: ListChecks,  titulo: 'Avance de obra',    desc: 'Plan de etapas por obra', modulo: 'avance_obra' },
-      { href: '/verificacion-ric', Icon: ShieldCheck, titulo: 'Verificación RIC',  desc: 'Verificación inicial y puesta en marcha', modulo: 'verificacion_ric' },
-      { href: '/checklist-drs',    Icon: ClipboardCheck, titulo: 'Checklist DRS',  desc: 'Protocolo de inspección técnica DRS', modulo: 'checklist_drs' },
-      { href: '/pedidos-bodega',   Icon: Truck,       titulo: 'Pedidos a bodega',  desc: 'Material contra stock existente', modulo: 'pedidos_bodega' },
+      { href: '/avance-obra',         Icon: ListChecks,  titulo: 'Avance de obra',       desc: 'Plan de etapas por obra', modulo: 'avance_obra' },
+      { href: '/verificacion-ric',    Icon: ShieldCheck, titulo: 'Verificación RIC',     desc: 'Verificación inicial y puesta en marcha', modulo: 'verificacion_ric' },
+      { href: '/checklist-drs',       Icon: ClipboardCheck, titulo: 'Checklist DRS',     desc: 'Protocolo de inspección técnica DRS', modulo: 'checklist_drs' },
+      { href: '/checklists-terreno',  Icon: Camera,      titulo: 'Checklists de terreno', desc: 'Fotos y ruta respaldadas por el equipo', modulo: 'checklists_terreno' },
+      { href: '/pedidos-bodega',      Icon: Truck,       titulo: 'Pedidos a bodega',      desc: 'Material contra stock existente', modulo: 'pedidos_bodega' },
     ]},
     { titulo: 'Inventario y compras', items: [
       { href: '/materiales',  Icon: Package,      titulo: 'Materiales',   desc: 'Existencias y valor', modulo: 'materiales' },
@@ -289,6 +290,7 @@ const SUPERVISION_TERRENO: DeptConfig = {
       { href: '/avance-obra',            Icon: ListChecks,    titulo: 'Avance de obra',       desc: 'Plan de etapas por obra',            modulo: 'avance_obra' },
       { href: '/verificacion-ric',       Icon: ShieldCheck,   titulo: 'Verificación RIC',     desc: 'Historial de verificaciones',        modulo: 'verificacion_ric' },
       { href: '/checklist-drs',          Icon: ClipboardCheck, titulo: 'Checklist DRS',       desc: 'Historial de checklists DRS',        modulo: 'checklist_drs' },
+      { href: '/checklists-terreno',     Icon: Camera,        titulo: 'Checklists de terreno', desc: 'Fotos y ruta de tu obra',          modulo: 'checklists_terreno' },
       { href: '/pruebas-alimentadores',  Icon: ShieldAlert,   titulo: 'Test de alimentadores', desc: 'Pruebas SAT registradas',           modulo: 'pruebas_alimentadores' },
     ]},
     { titulo: 'Abastecimiento', items: [
@@ -338,9 +340,10 @@ const GENERAL: DeptConfig = {
       { href: '/proveedores', Icon: Building2,     titulo: 'Proveedores',   desc: 'Catálogo', modulo: 'proveedores' },
     ]},
     { titulo: 'Terreno', items: [
-      { href: '/avance-obra',      Icon: ListChecks,  titulo: 'Avance de obra',   desc: 'Plan de etapas', modulo: 'avance_obra' },
-      { href: '/verificacion-ric', Icon: ShieldCheck, titulo: 'Verificación RIC', desc: 'Puesta en marcha N°18/19', modulo: 'verificacion_ric' },
-      { href: '/pedidos-bodega',   Icon: Truck,       titulo: 'Pedidos a bodega', desc: 'Material contra stock', modulo: 'pedidos_bodega' },
+      { href: '/avance-obra',        Icon: ListChecks,  titulo: 'Avance de obra',   desc: 'Plan de etapas', modulo: 'avance_obra' },
+      { href: '/verificacion-ric',   Icon: ShieldCheck, titulo: 'Verificación RIC', desc: 'Puesta en marcha N°18/19', modulo: 'verificacion_ric' },
+      { href: '/checklists-terreno', Icon: Camera,      titulo: 'Checklists de terreno', desc: 'Fotos y ruta por obra', modulo: 'checklists_terreno' },
+      { href: '/pedidos-bodega',     Icon: Truck,       titulo: 'Pedidos a bodega', desc: 'Material contra stock', modulo: 'pedidos_bodega' },
       { href: '/solicitudes-ajuste', Icon: RotateCcw, titulo: 'Ajustes de inventario', desc: 'Correcciones con aprobación', modulo: 'solicitudes_ajuste' },
     ]},
     { titulo: 'Recursos', items: [

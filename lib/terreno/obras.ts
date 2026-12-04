@@ -9,6 +9,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 // Para habilitar una obra nueva: generar un código "<slug>.<aleatorio>",
 // guardar aquí su sha256 y compartir el link con #c=<código>.
 export const OBRAS_TERRENO: Record<string, { nombre: string; sha256: string }> = {
+  'hiper-lider-rancagua': {
+    nombre: 'HIPER LIDER RANCAGUA',
+    sha256: 'e8b216442974decb2370adb992bd7da55a57603f1364b064e1e02baddc59b497',
+  },
   'unimarc-sn-bdo': {
     nombre: 'UNIMARC SN BDO',
     sha256: '97233b545c5a6c6b36b842a4ff570323b2f2ff0cd12582516b98ede98305c63f',
