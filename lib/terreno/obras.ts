@@ -29,6 +29,10 @@ export const OBRAS_TERRENO: Record<string, { nombre: string; sha256: string }> =
     nombre: 'DPX³ 160 · LEGRAND 420033',
     sha256: '7a1f01e98a3cb7d7fbd31f55d1945055956c3c3ee270c7d4cb1b94517576cc64',
   },
+  'alvi-santa-cruz': {
+    nombre: 'ALVI SANTA CRUZ',
+    sha256: '75d23507e012cf221044fc80addff7fe5cf9786dc8fbfaec8e63af1181b21fb8',
+  },
 }
 
 export const BUCKET_TERRENO = 'terreno'
