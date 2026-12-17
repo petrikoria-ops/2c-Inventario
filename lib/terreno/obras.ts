@@ -33,6 +33,10 @@ export const OBRAS_TERRENO: Record<string, { nombre: string; sha256: string }> =
     nombre: 'ALVI SANTA CRUZ',
     sha256: '75d23507e012cf221044fc80addff7fe5cf9786dc8fbfaec8e63af1181b21fb8',
   },
+  'vivendi-ilc-4158': {
+    nombre: 'VIVENDI · ISABEL LA CATÓLICA 4158',
+    sha256: '18a9bc9d48eb3e5d31df413944bd66404a92a22002151e95bf7f2c94abc70a34',
+  },
 }
 
 export const BUCKET_TERRENO = 'terreno'
