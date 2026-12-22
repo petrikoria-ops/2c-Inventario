@@ -93,8 +93,16 @@ export async function POST(req: Request) {
     if (catId) base.categoria_id = catId
 
     if (existingSet.has(row.codigo)) {
-      // Para actualizaciones, incluir stock solo si el usuario lo pidió
-      if (updateStock) base.stock_actual = Number(row.stock_actual) || 0
+      // El stock de un material que YA existe no se sobrescribe desde aquí: se
+      // movería sin dejar movimiento (rompe la regla «stock solo vía movimientos»).
+      // Para corregirlo hay que registrar un ajuste (/api/movimientos o una
+      // solicitud de ajuste). Se avisa en `errors` en vez de ignorarlo en silencio.
+      if (updateStock && row.stock_actual != null) {
+        errors.push({
+          codigo: row.codigo,
+          error: 'El stock de un material existente no se actualiza desde la importación: registra un ajuste de inventario.',
+        })
+      }
       toUpdate.push(base)
     } else {
       base.stock_actual = Number(row.stock_actual) || 0

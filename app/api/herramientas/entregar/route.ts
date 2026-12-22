@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireCrear } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,24 +18,16 @@ export async function POST(req: NextRequest) {
   if (!herramientas?.length)       return NextResponse.json({ error: 'Sin herramientas' }, { status: 400 })
   if (!trabajador_nombre?.trim())  return NextResponse.json({ error: 'Trabajador requerido' }, { status: 400 })
 
-  // Generar número EH-YYYY-NNN
-  const year = new Date().getFullYear()
-  const { data: last } = await sb
-    .from('entregas_herramientas')
-    .select('numero')
-    .like('numero', `EH-${year}-%`)
-    .order('numero', { ascending: false })
-    .limit(1)
-  const baseSeq = last?.[0]?.numero ? parseInt(last[0].numero.split('-')[2] ?? '0', 10) : 0
-
-  // Si dos entregas se crean casi simultáneamente pueden calcular el mismo
-  // número (count+1 sin transacción) — se reintenta con el siguiente ante
-  // una colisión de UNIQUE en vez de fallar la entrega completa.
+  // Folio EH-YYYY-NNN desde la base (siguiente_folio: contador con bloqueo, salta los
+  // ocupados). Si aun así hubiera una colisión de UNIQUE (alguien insertó un folio a
+  // mano en el intertanto) se pide el siguiente, hasta 3 veces.
   let entrega: any = null
   let numero = ''
-  let entregaErr: { message: string } | null = null
+  let entregaErr: { code?: string | null; message?: string | null } | null = null
   for (let i = 0; i <= 3; i++) {
-    numero = `EH-${year}-${String(baseSeq + 1 + i).padStart(3, '0')}`
+    const { data: folio, error: errFolio } = await sb.rpc('siguiente_folio', { p_prefijo: 'EH' })
+    if (errFolio || !folio) return respuestaError(errFolio, 'api/herramientas/entregar POST (folio)')
+    numero = folio as string
     const res = await sb
       .from('entregas_herramientas')
       .insert({
@@ -51,7 +44,7 @@ export async function POST(req: NextRequest) {
     if (res.error.code !== '23505') break
   }
 
-  if (entregaErr || !entrega) return NextResponse.json({ error: entregaErr?.message ?? 'Error al crear la entrega' }, { status: 500 })
+  if (entregaErr || !entrega) return respuestaError(entregaErr, 'api/herramientas/entregar POST')
 
   // Insertar ítems
   const itemsRows = herramientas.map((h: any) => ({

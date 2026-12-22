@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { escapeOrFilterValue } from '@/lib/utils'
 import { requireCrear } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,100 +42,27 @@ export async function POST(req: NextRequest) {
 
   if (!items?.length) return NextResponse.json({ error: 'Sin ítems' }, { status: 400 })
 
-  // Verificar stock antes de operar
-  const materialIds: number[] = items.map((i: any) => i.material_id as number)
-  const { data: mats, error: matErr } = await sb
-    .from('materiales')
-    .select('id,codigo,stock_actual,precio_unitario')
-    .in('id', materialIds)
-    .eq('activo', true)
-
-  if (matErr) return NextResponse.json({ error: matErr.message }, { status: 500 })
-
-  const matMap: Record<number, any> = {}
-  ;(mats ?? []).forEach((m: any) => { matMap[m.id] = m })
-
-  const stockErrors: string[] = []
-  for (const item of items) {
-    const mat = matMap[item.material_id]
-    if (!mat) { stockErrors.push(`Material ID ${item.material_id} no encontrado`); continue }
-    if (mat.stock_actual < item.cantidad_entregada) {
-      stockErrors.push(
-        `${mat.codigo}: disponible ${mat.stock_actual}, solicitado ${item.cantidad_entregada}`
-      )
-    }
-  }
-  if (stockErrors.length) {
-    return NextResponse.json({ error: 'Stock insuficiente', stockErrors }, { status: 400 })
-  }
-
-  // Generar número VD-YYYY-NNN
-  const year = new Date().getFullYear()
-  const { data: last } = await sb
-    .from('vales_despacho')
-    .select('numero')
-    .like('numero', `VD-${year}-%`)
-    .order('numero', { ascending: false })
-    .limit(1)
-  const lastSeq = last?.[0]?.numero
-    ? parseInt(last[0].numero.split('-')[2] ?? '0', 10) : 0
-  const numero = `VD-${year}-${String(lastSeq + 1).padStart(3, '0')}`
-
-  // Crear registro del vale
-  const { data: vale, error: valeErr } = await sb
-    .from('vales_despacho')
-    .insert({
-      numero,
-      proyecto_id: proyecto_id || null,
-      usuario:     usuario || 'admin',
-      motivo:      motivo || null,
-      observaciones: observaciones || null,
-    })
-    .select()
-    .single()
-
-  if (valeErr) return NextResponse.json({ error: valeErr.message }, { status: 500 })
-
-  // Insertar ítems
-  const itemsRows = items.map((item: any) => ({
-    vale_id:            vale.id,
-    material_id:        item.material_id,
-    codigo:             item.codigo,
-    descripcion:        item.descripcion,
-    unidad:             item.unidad || 'UN',
-    cantidad_entregada: item.cantidad_entregada,
-    precio_unit:        matMap[item.material_id]?.precio_unitario ?? null,
+  // Folio, vale, ítems, movimientos y descuento de stock en UNA transacción
+  // (crear_vale_despacho, migración 20261222130000): o queda todo, o no queda nada.
+  // `usuario` del formulario es «Solicitado por» (texto libre del vale); quién registra
+  // de verdad sale de la sesión dentro de la función.
+  const payload = items.map((i: any) => ({
+    material_id:        i.material_id,
+    cantidad_entregada: Number(i.cantidad_entregada),
+    codigo:             i.codigo ?? null,
+    descripcion:        i.descripcion ?? null,
+    unidad:             i.unidad ?? null,
   }))
 
-  const { error: itemsErr } = await sb.from('vales_despacho_items').insert(itemsRows)
-  if (itemsErr) return NextResponse.json({ error: itemsErr.message }, { status: 500 })
+  const { data, error } = await sb.rpc('crear_vale_despacho', {
+    p_items:          payload,
+    p_proyecto_id:    proyecto_id || null,
+    p_solicitado_por: usuario || null,
+    p_motivo:         motivo || null,
+    p_observaciones:  observaciones || null,
+  })
+  if (error) return respuestaError(error, 'api/salidas POST')
 
-  // Crear movimientos SALIDA y actualizar stocks
-  for (const item of items) {
-    const mat = matMap[item.material_id]
-    const stockAntes   = mat.stock_actual
-    const stockDespues = stockAntes - item.cantidad_entregada
-
-    await sb.from('movimientos').insert({
-      material_id:   item.material_id,
-      tipo:          'salida',
-      cantidad:      item.cantidad_entregada,
-      stock_antes:   stockAntes,
-      stock_despues: stockDespues,
-      proyecto_id:   proyecto_id || null,
-      usuario:       usuario || 'admin',
-      motivo:        motivo || `Vale ${numero}`,
-      precio_unit:   mat.precio_unitario,
-      notas:         `Vale de despacho ${numero}`,
-    })
-
-    await sb
-      .from('materiales')
-      .update({ stock_actual: stockDespues })
-      .eq('id', item.material_id)
-
-    mat.stock_actual = stockDespues  // actualizar localmente para ítems duplicados
-  }
-
-  return NextResponse.json({ id: vale.id, numero }, { status: 201 })
+  const vale = (Array.isArray(data) ? data[0] : data) as { o_vale_id: number; o_numero: string }
+  return NextResponse.json({ id: vale.o_vale_id, numero: vale.o_numero }, { status: 201 })
 }

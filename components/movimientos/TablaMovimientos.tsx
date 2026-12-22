@@ -190,8 +190,8 @@ export default function TablaMovimientos({ initialData, materiales, proyectos, e
             </select>
           </div>
           <div>
-            <label className="label" htmlFor="movimiento-usuario">Usuario</label>
-            <input id="movimiento-usuario" className="input" value={form.usuario} onChange={e => setForm(p => ({ ...p, usuario: e.target.value }))} />
+            <label className="label" htmlFor="movimiento-usuario">Registrado por</label>
+            <input id="movimiento-usuario" className="input" value="Tu cuenta (automático)" disabled readOnly />
           </div>
           <div className="col-span-2">
             <label className="label" htmlFor="movimiento-motivo">Motivo</label>

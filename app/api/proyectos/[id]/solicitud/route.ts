@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireCrear } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,17 +33,10 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const matMap: Record<number, any> = {}
   ;(mats ?? []).forEach((m: any) => { matMap[m.id] = m })
 
-  // Generar número SC-YYYY-NNN
-  const year = new Date().getFullYear()
-  const { data: lastSol } = await sb
-    .from('solicitudes_compra')
-    .select('numero')
-    .like('numero', `SC-${year}-%`)
-    .order('numero', { ascending: false })
-    .limit(1)
-  const lastSeq = lastSol?.[0]?.numero
-    ? parseInt(lastSol[0].numero.split('-')[2] ?? '0', 10) : 0
-  const numero = `SC-${year}-${String(lastSeq + 1).padStart(3, '0')}`
+  // Folio SC-YYYY-NNN desde la base (siguiente_folio): sin «último + 1» en la ruta.
+  const { data: folio, error: errFolio } = await sb.rpc('siguiente_folio', { p_prefijo: 'SC' })
+  if (errFolio || !folio) return respuestaError(errFolio, 'api/proyectos/[id]/solicitud POST (folio)')
+  const numero = folio as string
 
   // Crear solicitud
   const obs = observaciones || (proy ? `Generada desde proyecto ${proy.ot} — ${proy.nombre}` : 'Generada desde factibilidad')

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireCrear } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,67 +39,29 @@ export async function POST(req: NextRequest) {
   const denegado = await requireCrear('movimientos')
   if (denegado) return denegado
   const sb = getSupabaseServer()
-  const { material_id, tipo, cantidad, proyecto_id, usuario, motivo, notas } = await req.json()
+  // El usuario NO se acepta del cuerpo: la función SQL lo toma de la sesión.
+  const { material_id, tipo, cantidad, proyecto_id, motivo, notas } = await req.json()
 
   if (!material_id || !tipo || cantidad === undefined) {
     return NextResponse.json({ error: 'Faltan campos requeridos' }, { status: 400 })
   }
-
-  // Obtener stock actual y precio
-  const { data: mat, error: matErr } = await sb
-    .from('materiales')
-    .select('stock_actual,precio_unitario')
-    .eq('id', material_id)
-    .eq('activo', true)
-    .single()
-
-  if (matErr || !mat) return NextResponse.json({ error: 'Material no encontrado' }, { status: 404 })
-
-  const stockAntes = mat.stock_actual
-  let stockDespues: number
-
-  if (tipo === 'entrada' || tipo === 'devolucion') {
-    stockDespues = stockAntes + Math.abs(cantidad)
-  } else if (tipo === 'salida') {
-    stockDespues = stockAntes - Math.abs(cantidad)
-    if (stockDespues < 0) return NextResponse.json({ error: 'Stock insuficiente' }, { status: 400 })
-  } else if (tipo === 'ajuste') {
-    stockDespues = parseFloat(cantidad) // en ajuste, cantidad = nuevo stock total
-  } else {
-    return NextResponse.json({ error: 'Tipo inválido' }, { status: 400 })
+  const cant = Number(cantidad)
+  if (!Number.isFinite(cant)) {
+    return NextResponse.json({ error: 'La cantidad debe ser un número' }, { status: 400 })
   }
 
-  const cantidadReal = tipo === 'ajuste'
-    ? Math.abs(stockDespues - stockAntes)
-    : Math.abs(cantidad)
+  // Todo el movimiento (leer con bloqueo, validar, insertar, descontar) ocurre en
+  // UNA transacción en la base: registrar_movimiento (migración 20261222130000).
+  const { data, error } = await sb.rpc('registrar_movimiento', {
+    p_material_id: material_id,
+    p_tipo:        tipo,
+    p_cantidad:    cant,
+    p_proyecto_id: proyecto_id || null,
+    p_motivo:      motivo || null,
+    p_notas:       notas || null,
+  })
+  if (error) return respuestaError(error, 'api/movimientos POST')
 
-  // Insertar movimiento
-  const { data: mov, error: movErr } = await sb
-    .from('movimientos')
-    .insert({
-      material_id,
-      tipo,
-      cantidad: cantidadReal,
-      stock_antes: stockAntes,
-      stock_despues: stockDespues,
-      proyecto_id: proyecto_id || null,
-      usuario: usuario || 'admin',
-      motivo: motivo || null,
-      precio_unit: mat.precio_unitario,
-      notas: notas || null,
-    })
-    .select()
-    .single()
-
-  if (movErr) return NextResponse.json({ error: movErr.message }, { status: 500 })
-
-  // Actualizar stock en el material
-  const { error: updErr } = await sb
-    .from('materiales')
-    .update({ stock_actual: stockDespues })
-    .eq('id', material_id)
-
-  if (updErr) return NextResponse.json({ error: updErr.message }, { status: 500 })
-
-  return NextResponse.json({ id: mov.id, stock_nuevo: stockDespues }, { status: 201 })
+  const fila = (Array.isArray(data) ? data[0] : data) as { o_movimiento_id: number; o_stock_despues: number | string }
+  return NextResponse.json({ id: fila.o_movimiento_id, stock_nuevo: Number(fila.o_stock_despues) }, { status: 201 })
 }
