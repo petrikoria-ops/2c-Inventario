@@ -1,0 +1,33 @@
+# Orden explícito de las migraciones LEGADAS para la base local de pruebas (scripts/pg-local.mjs).
+# Una por línea, relativa a supabase/. Las líneas con # se ignoran.
+# NO es una guía para producción: producción se armó con SQL manual y su estado real se mide con
+# docs/consulta-estado-produccion.sql. Las migraciones nuevas van en supabase/migrations/ (con fecha) y no se listan aquí.
+#
+# migration_00_ejecutar_todo.sql ya consolida schema.sql, pendiente_para_push, solicitudes, salidas, factibilidad,
+# habilitar_rls, unique_entregas, unique_skus, avance_obra_y_verificacion_ric y prevencion_riesgos.
+# NO se aplican aparte (subsumidos): schema.sql, seed.sql, roles_y_perfiles, error_log.
+migration_00_ejecutar_todo.sql
+migration_permisos_granulares.sql
+migration_piramide_roles.sql
+migration_gerente.sql
+migration_limpieza_categorias.sql
+migration_prevencion_ve_proyectos.sql
+migration_prevencion_ve_trabajadores.sql
+migration_mensajeria.sql
+migration_mensajes_notificacion.sql
+migration_permiso_enviar_mensajes.sql
+migration_tareas_asignadas.sql
+migration_tareas_visibilidad_jefatura.sql
+migration_pedidos_bodega.sql
+migration_solicitudes_ajuste_inventario.sql
+migration_solicitudes_proyecto_fk.sql
+migration_tableros.sql
+migration_alimentadores_y_firmas.sql
+migration_alimentadores_multiples.sql
+migration_verificacion_ric_sat.sql
+migration_verificacion_ric_sat_items.sql
+migration_checklist_drs.sql
+migration_checklists_terreno.sql
+migration_documentos_trabajador.sql
+migration_enlaces_publicos.sql
+migration_enlaces_blanco.sql
