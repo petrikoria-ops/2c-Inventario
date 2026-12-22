@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getSupabaseServer } from '@/lib/supabase/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { getPerfil } from '@/lib/auth/permisos.server'
 
@@ -49,15 +48,28 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     return NextResponse.json({ error: 'Solo un usuario master puede asignar el nivel master.' }, { status: 403 })
   }
 
-  const sb = getSupabaseServer()
-  const { error } = await sb.from('perfiles').update(fields).eq('id', params.id)
+  // `perfiles` ya no se puede escribir con la sesión del usuario (la base solo
+  // deja leer): se escribe con la llave de servicio, después de las
+  // comprobaciones de arriba. El trigger perfiles_guardia de la base es la
+  // segunda barrera si alguien reabre la escritura por otro camino.
+  const admin = getSupabaseAdmin()
+
+  // La cuenta de un master solo la modifica otro master (un admin_software no
+  // puede desactivar ni degradar al dueño).
+  if (perfil.nivel_acceso !== 'master') {
+    const { data: objetivo } = await admin.from('perfiles').select('nivel_acceso').eq('id', params.id).maybeSingle()
+    if (objetivo?.nivel_acceso === 'master') {
+      return NextResponse.json({ error: 'Solo un usuario master puede modificar la cuenta de otro master.' }, { status: 403 })
+    }
+  }
+
+  const { error } = await admin.from('perfiles').update(fields).eq('id', params.id)
   if (error) return NextResponse.json({ error: error.message }, { status: 400 })
 
   // Desactivar debe revocar el acceso real, no solo la fila en `perfiles`
   // (getPerfil() ya filtra por activo=true, pero una sesión ya emitida
   // sigue siendo válida ante Supabase Auth hasta que se banee la cuenta).
   if (fields.activo === false || fields.activo === true) {
-    const admin = getSupabaseAdmin()
     const { error: errBan } = await admin.auth.admin.updateUserById(params.id, {
       ban_duration: fields.activo === false ? '876000h' : 'none',
     })

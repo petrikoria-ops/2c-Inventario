@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getSupabaseServer } from '@/lib/supabase/server'
+import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/auth/permisos.server'
 
 export const dynamic = 'force-dynamic'
@@ -20,7 +20,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'Parámetros inválidos' }, { status: 400 })
   }
 
-  const sb = getSupabaseServer()
+  const sb = getSupabaseAdmin()
   const { data, error } = await sb
     .from('permisos_puesto')
     .upsert({ departamento, puesto, modulo, [campo]: valor }, { onConflict: 'departamento,puesto,modulo' })

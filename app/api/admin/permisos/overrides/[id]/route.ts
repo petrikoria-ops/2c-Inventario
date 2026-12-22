@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
+import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/auth/permisos.server'
 
 export const dynamic = 'force-dynamic'
@@ -16,7 +17,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     if (campo in body) patch[campo] = body[campo]
   }
 
-  const sb = getSupabaseServer()
+  const sb = getSupabaseAdmin()
   const { data, error } = await sb
     .from('permisos_usuario_overrides')
     .update(patch)
@@ -32,7 +33,7 @@ export async function DELETE(_: NextRequest, { params }: Ctx) {
   const denegado = await requireAdmin()
   if (denegado) return denegado
 
-  const sb = getSupabaseServer()
+  const sb = getSupabaseAdmin()
   const { error } = await sb.from('permisos_usuario_overrides').delete().eq('id', params.id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ ok: true })

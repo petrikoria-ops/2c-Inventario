@@ -1,9 +1,11 @@
+import 'server-only'
 import { createClient } from '@supabase/supabase-js'
 
 // Cliente con la service_role key — se salta RLS por completo. SOLO se
-// usa server-side, y SOLO para operaciones de administración de usuarios
-// (invitar, listar) que la API de Supabase exige hacer con este rol.
-// NUNCA importar este archivo desde un Client Component.
+// usa server-side: administración de usuarios (invitar, listar, banear),
+// escritura de `perfiles` y de las tablas de permisos (la base ya no deja
+// escribirlas con la sesión del usuario), y las rutas públicas de terreno.
+// `server-only` hace que el build falle si algún Client Component lo importa.
 export function getSupabaseAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
+import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { requireAdmin, getPerfil } from '@/lib/auth/permisos.server'
 
 export const dynamic = 'force-dynamic'
@@ -32,7 +33,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Persona y módulo son obligatorios' }, { status: 400 })
   }
 
-  const sb = getSupabaseServer()
+  // La base no deja escribir permisos con la sesión del usuario: va con la llave de servicio,
+  // después de requireAdmin().
+  const sb = getSupabaseAdmin()
   const { data, error } = await sb
     .from('permisos_usuario_overrides')
     .upsert(
