@@ -30,7 +30,9 @@ export async function GET(req: NextRequest) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   const verCompleto = puedeVer(perfil, 'trabajadores')
-  const salida = verCompleto ? (data ?? []) : (data ?? []).map(({ rut, ...resto }) => resto)
+  // perfil_id (la cuenta vinculada) no sale en esta lista abierta: se administra en la ficha.
+  const sinCuenta = (data ?? []).map(({ perfil_id, ...resto }) => resto)
+  const salida = verCompleto ? sinCuenta : sinCuenta.map(({ rut, ...resto }) => resto)
   return NextResponse.json({ data: salida })
 }
 
@@ -40,11 +42,13 @@ export async function POST(req: NextRequest) {
 
   const sb = getSupabaseServer()
   const body = await req.json()
+  const { perfil_id: _perfilId, ...datos } = body ?? {}
   if (!body.nombre?.trim()) return NextResponse.json({ error: 'El nombre es obligatorio' }, { status: 400 })
 
   const { data, error } = await sb
     .from('trabajadores')
-    .insert({ ...body, activo: true })
+    // perfil_id no se acepta aquí: el vínculo con una cuenta solo lo hace un admin (PUT /api/trabajadores/[id]/cuenta).
+    .insert({ ...datos, activo: true })
     .select()
     .single()
 

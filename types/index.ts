@@ -218,6 +218,8 @@ export interface Trabajador {
   telefono: string | null
   activo: boolean
   creado_en: string
+  // Cuenta (perfiles.id) vinculada a esta ficha. Opcional: no todo trabajador tiene cuenta.
+  perfil_id?: string | null
 }
 
 export interface DocumentoTrabajador {
@@ -278,7 +280,6 @@ export interface SolicitudEnrolamiento {
   email: string
   departamento_solicitado: string
   puesto_solicitado: string
-  codigo_verificacion: string
   estado: 'pendiente' | 'aprobada' | 'rechazada'
   creado_en: string
   resuelto_en: string | null

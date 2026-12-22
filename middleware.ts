@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { PERFIL_COOKIE, PERFIL_TTL_SEG, firmarPerfilOk, leerPerfilOk } from '@/lib/auth/cookiePerfil'
 
 // Protege la navegación de páginas: sin sesión válida, redirige a /login.
 // La seguridad real la hace RLS en Supabase (auth.role()='authenticated'),
@@ -11,11 +12,10 @@ import { NextResponse, type NextRequest } from 'next/server'
 //   - Para páginas se usa getSession() (lee la cookie local, sin red) en
 //     vez de getUser() (que sí pega a la red en cada request) — más rápido,
 //     y no baja la seguridad real porque esa la sigue dando RLS.
-
-// Cookie que recuerda que este usuario ya pasó la comprobación de perfil,
-// para no repetir esa consulta a Supabase en cada navegación (ver abajo).
-const PERFIL_OK_COOKIE = 'perfil_verificado'
-const PERFIL_OK_TTL = 60 * 30 // 30 minutos
+//
+// La cookie que recuerda «este usuario ya pasó la comprobación de perfil»
+// vive en lib/auth/cookiePerfil.ts: va FIRMADA y dura 60 s (antes: sin firma
+// y 30 min).
 
 function nuevaUrl(req: NextRequest, pathname: string) {
   const url = req.nextUrl.clone()
@@ -83,47 +83,81 @@ export async function middleware(req: NextRequest) {
   // se le confina a /pendiente-aprobacion en vez de dejarlo ver páginas
   // rotas o sin datos por culpa de RLS.
   //
-  // PERFORMANCE: esta comprobación es un round-trip a Supabase, y el
-  // middleware corre en TODAS las navegaciones — incluidos los requests RSC
-  // que dispara cada <Link> del menú lateral. Era un viaje a la base de
-  // datos atravesado en el camino crítico de cada cambio de pestaña,
-  // siempre para responder lo mismo: "sí, este usuario tiene perfil".
+  // Esta comprobación también cierra dos cosas que RLS no ve:
+  //   · cuenta DESACTIVADA: el ban de Auth impide renovar la sesión, pero un
+  //     token ya emitido sigue valiendo hasta ~1 h. Aquí se detecta en ≤ 60 s,
+  //     se cierra la sesión y se manda a /login.
+  //   · clave temporal / invitación sin terminar (debe_cambiar_clave): se lleva
+  //     a /crear-password hasta que la persona defina la suya.
   //
-  // Se memoriza el resultado en una cookie que lleva el id del usuario
-  // dentro: si coincide con la sesión actual, ya sabemos que el perfil
-  // existe y nos saltamos la consulta. Va con el id (no un simple "1") para
-  // que al cambiar de cuenta en el mismo navegador no se herede la
-  // respuesta de la anterior. Solo se cachea el caso positivo: al usuario
-  // sin perfil se le sigue comprobando en cada request, así entra apenas
-  // se le aprueba, sin esperar a que expire nada.
+  // PERFORMANCE: es un round-trip a Supabase y el middleware corre en TODAS las
+  // navegaciones (incluidos los requests RSC de cada <Link>), así que el
+  // resultado se memoriza 60 s en una cookie FIRMADA (ver cookiePerfil.ts).
+  // Solo se cachea el caso positivo: quien no tiene perfil se vuelve a
+  // comprobar en cada request, y entra apenas se le aprueba.
   //
   // Esto no relaja la seguridad: quién puede leer qué lo sigue decidiendo
   // RLS en Supabase con el JWT de cada consulta, no esta cookie.
   if (session && !isPublicPage) {
-    const yaVerificado = req.cookies.get(PERFIL_OK_COOKIE)?.value === session.user.id
+    const cache = await leerPerfilOk(req.cookies.get(PERFIL_COOKIE)?.value, session.user.id)
+    let debeCambiarClave: boolean
+    let nuevaCookie: string | null = null
 
-    if (!yaVerificado) {
-      const { data: perfil } = await supabase
-        .from('perfiles').select('id').eq('id', session.user.id).maybeSingle()
+    if (cache) {
+      debeCambiarClave = cache.debeCambiarClave
+    } else {
+      const lectura = await supabase
+        .from('perfiles').select('id, activo, debe_cambiar_clave').eq('id', session.user.id).maybeSingle()
+      let perfil: { id: string; activo: boolean; debe_cambiar_clave?: boolean } | null = lectura.data
+      if (lectura.error) {
+        // Si el código se desplegó antes que la migración 20261222140000 la
+        // columna nueva no existe y la consulta falla: sin este respaldo
+        // TODOS los usuarios caerían en /pendiente-aprobacion.
+        const respaldo = await supabase.from('perfiles').select('id, activo').eq('id', session.user.id).maybeSingle()
+        perfil = respaldo.data
+      }
 
       if (!perfil) {
         return isPendingPage ? res : NextResponse.redirect(nuevaUrl(req, '/pendiente-aprobacion'))
       }
 
-      // Perfil confirmado: se anota en la cookie para no repetir la consulta
-      // en las próximas navegaciones.
-      const destino = isPendingPage ? NextResponse.redirect(nuevaUrl(req, '/')) : res
-      destino.cookies.set(PERFIL_OK_COOKIE, session.user.id, {
+      if (!perfil.activo) {
+        // Cierra la sesión (limpia las cookies en `res`) y las pasa a la redirección.
+        await supabase.auth.signOut()
+        const salida = NextResponse.redirect(nuevaUrl(req, '/login'))
+        res.cookies.getAll().forEach(c => salida.cookies.set(c))
+        salida.cookies.delete(PERFIL_COOKIE)
+        return salida
+      }
+
+      debeCambiarClave = !!perfil.debe_cambiar_clave
+      nuevaCookie = await firmarPerfilOk(session.user.id, debeCambiarClave)
+    }
+
+    // Redirecciones que conservan las cookies de sesión que `res` haya renovado.
+    const redirigir = (pathname: string) => {
+      const salida = NextResponse.redirect(nuevaUrl(req, pathname))
+      res.cookies.getAll().forEach(c => salida.cookies.set(c))
+      return salida
+    }
+
+    let destino: NextResponse = res
+    if (debeCambiarClave) {
+      destino = redirigir('/crear-password')
+    } else if (isPendingPage) {
+      destino = redirigir('/')
+    }
+
+    if (nuevaCookie) {
+      destino.cookies.set(PERFIL_COOKIE, nuevaCookie, {
         httpOnly: true,
         sameSite: 'lax',
         secure: process.env.NODE_ENV === 'production',
         path: '/',
-        maxAge: PERFIL_OK_TTL,
+        maxAge: PERFIL_TTL_SEG,
       })
-      return destino
     }
-
-    if (isPendingPage) return NextResponse.redirect(nuevaUrl(req, '/'))
+    return destino
   }
 
   return res

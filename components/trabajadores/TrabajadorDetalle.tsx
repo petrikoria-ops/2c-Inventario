@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowLeft, User } from 'lucide-react'
 import DocumentosGrupo from './DocumentosGrupo'
+import CuentaVinculada, { type CuentaOpcion, type PermisoEfectivo } from './CuentaVinculada'
 import type { GrupoDocumentos } from '@/lib/departamentos/documentosTrabajador'
 import type { Trabajador, DocumentoTrabajador, Proyecto } from '@/types'
 
@@ -14,9 +15,15 @@ interface Props {
   trabajador: Trabajador
   proyectos: Pick<Proyecto, 'id' | 'ot' | 'nombre'>[]
   grupos: GrupoVisible[]
+  /** Solo para admin_software / master: vínculo ficha ↔ cuenta y permisos efectivos. */
+  cuenta?: {
+    perfilId: string | null
+    cuentas: CuentaOpcion[]
+    efectivos: { nivel: string; accesoTotal: boolean; filas: PermisoEfectivo[] } | null
+  } | null
 }
 
-export default function TrabajadorDetalle({ trabajador, proyectos, grupos }: Props) {
+export default function TrabajadorDetalle({ trabajador, proyectos, grupos, cuenta }: Props) {
   return (
     <div className="p-5 w-full max-w-3xl mx-auto">
       <Link href="/trabajadores" className="flex items-center gap-1 text-sm text-brand-n500 hover:text-slate-700 transition-colors mb-4 w-fit">
@@ -36,6 +43,9 @@ export default function TrabajadorDetalle({ trabajador, proyectos, grupos }: Pro
       </div>
 
       <div className="space-y-5">
+        {cuenta && (
+          <CuentaVinculada trabajadorId={trabajador.id} perfilId={cuenta.perfilId} cuentas={cuenta.cuentas} efectivos={cuenta.efectivos} />
+        )}
         {grupos.map(({ grupo, data, editable }) => (
           <DocumentosGrupo key={grupo.modulo} grupo={grupo} trabajadorId={trabajador.id}
             proyectos={proyectos} initialData={data} editable={editable} />

@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
 import { getSupabaseBrowser } from '@/lib/supabase/client'
+import { rutaInterna } from '@/lib/auth/siguiente'
 
 function LoginForm() {
   const router = useRouter()
@@ -25,7 +26,7 @@ function LoginForm() {
       setLoading(false)
       return
     }
-    router.replace(params.get('next') || '/')
+    router.replace(rutaInterna(params.get('next')))
     router.refresh()
   }
 

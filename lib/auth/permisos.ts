@@ -96,6 +96,10 @@ export interface Perfil {
   // departamento/Visitador de obra); esto se lo otorga puntualmente a
   // cualquier otra persona. Ver puedeAsignarTareas() más abajo.
   puede_asignar_tareas: boolean
+  // true mientras la persona no haya definido su propia contraseña (entró con
+  // una clave temporal o con el link de invitación). El middleware la lleva a
+  // /crear-password. Solo el servidor escribe esta columna.
+  debe_cambiar_clave?: boolean
 }
 
 // Roles válidos por departamento — el dropdown de /solicitar-acceso

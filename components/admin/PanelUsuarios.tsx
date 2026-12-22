@@ -1,7 +1,8 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Pencil, Check, X, Power } from 'lucide-react'
+import { Pencil, Check, X, Power, Mail, KeyRound } from 'lucide-react'
+import ClaveTemporalAviso from './ClaveTemporalAviso'
 import { useToast } from '@/contexts/ToastContext'
 import { PUESTOS_POR_DEPARTAMENTO, type Perfil, type NivelAcceso, type Departamento } from '@/lib/auth/permisos'
 
@@ -26,6 +27,8 @@ export default function PanelUsuarios({ initialData, miId, miNivel }: { initialD
     puede_enviar_mensajes: false,
   })
   const [guardando, setGuardando] = useState(false)
+  const [enviando, setEnviando] = useState<string | null>(null)
+  const [claveEmitida, setClaveEmitida] = useState<{ email: string; clave: string } | null>(null)
   const { showToast } = useToast()
   const router = useRouter()
 
@@ -87,10 +90,38 @@ export default function PanelUsuarios({ initialData, miId, miNivel }: { initialD
     }
   }
 
+  // «Reenviar acceso»: correo (invitación o restablecer) o clave temporal para quien no tiene correo.
+  const reenviarAcceso = async (u: Perfil, modo: 'correo' | 'clave_temporal') => {
+    const aviso = modo === 'correo'
+      ? `¿Enviar a ${u.email} un correo para que defina su contraseña?`
+      : `¿Generar una clave temporal para ${u.nombre_completo}? Su contraseña actual dejará de funcionar y tendrá que definir una nueva al entrar.`
+    if (!confirm(aviso)) return
+    setEnviando(u.id + modo)
+    try {
+      const res = await fetch(`/api/admin/usuarios/${u.id}/acceso`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ modo }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? 'No se pudo reenviar el acceso')
+      setUsuarios(prev => prev.map(x => x.id === u.id ? { ...x, debe_cambiar_clave: true } : x))
+      if (data.clave_temporal) setClaveEmitida({ email: u.email, clave: data.clave_temporal })
+      showToast(modo === 'correo' ? `Correo enviado a ${u.email}` : 'Clave temporal generada', 'success')
+    } catch (e: any) {
+      showToast(e.message, 'error')
+    } finally {
+      setEnviando(null)
+    }
+  }
+
   const puestos = PUESTOS_POR_DEPARTAMENTO[form.departamento] ?? []
 
   return (
     <div className="panel">
+      {claveEmitida && (
+        <ClaveTemporalAviso email={claveEmitida.email} clave={claveEmitida.clave} onCerrar={() => setClaveEmitida(null)} />
+      )}
       <div className="panel-header"><h2>Usuarios</h2><span className="badge badge-gray">{usuarios.length}</span></div>
       <div className="divide-y" style={{ borderColor: '#ECEEF1' }}>
         {usuarios.map(u => (
@@ -100,6 +131,7 @@ export default function PanelUsuarios({ initialData, miId, miNivel }: { initialD
                 <div className="text-sm font-medium text-slate-800 truncate">
                   {u.nombre_completo} <span className="text-brand-n500 font-normal">— {u.email}</span>
                   {!u.activo && <span className="badge badge-gray ml-2">Inactivo</span>}
+                  {u.debe_cambiar_clave && <span className="badge badge-yellow ml-2" title="Aún no define su propia contraseña">Acceso sin terminar</span>}
                 </div>
                 <div className="text-xs text-brand-n500">
                   {NOMBRE_DEPARTAMENTO[u.departamento] ?? u.departamento} · {u.puesto} · <span className="font-medium">{u.nivel_acceso}</span>
@@ -111,6 +143,18 @@ export default function PanelUsuarios({ initialData, miId, miNivel }: { initialD
               {editando !== u.id && (
                 <div className="flex gap-2 flex-shrink-0">
                   <button className="btn btn-outline btn-sm" onClick={() => abrir(u)}><Pencil size={12} /> Editar</button>
+                  {u.id !== miId && u.activo && (u.nivel_acceso !== 'master' || miNivel === 'master') && (
+                    <>
+                      <button className="btn btn-outline btn-sm" disabled={enviando !== null} onClick={() => reenviarAcceso(u, 'correo')}
+                        title="Manda un correo para que la persona defina su contraseña">
+                        <Mail size={12} /> Reenviar acceso
+                      </button>
+                      <button className="btn btn-outline btn-sm" disabled={enviando !== null} onClick={() => reenviarAcceso(u, 'clave_temporal')}
+                        title="Genera una clave temporal (para quien no tiene correo)">
+                        <KeyRound size={12} /> Clave temporal
+                      </button>
+                    </>
+                  )}
                   {u.id !== miId && (
                     <button className="btn btn-sm" style={{ color: u.activo ? '#DC2626' : '#059669' }} onClick={() => toggleActivo(u)}>
                       <Power size={12} /> {u.activo ? 'Desactivar' : 'Reactivar'}

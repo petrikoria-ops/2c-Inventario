@@ -14,7 +14,7 @@ export default async function TrabajadoresPage() {
   // de la consulta. El permiso se sigue comprobando antes de renderizar.
   const [perfil, { data }] = await Promise.all([
     getPerfil(),
-    sb.from('trabajadores').select('*').eq('activo', true).order('nombre'),
+    sb.from('trabajadores').select('id,nombre,rut,cargo,telefono,activo,creado_en').eq('activo', true).order('nombre'),
   ])
 
   if (!perfil || !puedeVer(perfil, 'trabajadores')) redirect('/')

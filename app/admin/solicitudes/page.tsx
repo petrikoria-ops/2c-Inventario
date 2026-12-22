@@ -17,7 +17,10 @@ export default async function SolicitudesAdminPage() {
 
   const sb = getSupabaseServer()
   const [{ data: solicitudes }, { data: usuarios }] = await Promise.all([
-    sb.from('solicitudes_enrolamiento').select('*').order('creado_en', { ascending: false }),
+    // Columnas explícitas: la fila vieja puede traer codigo_verificacion y no debe viajar al navegador.
+    sb.from('solicitudes_enrolamiento')
+      .select('id,nombre_completo,email,departamento_solicitado,puesto_solicitado,estado,creado_en,resuelto_en,resuelto_por')
+      .order('creado_en', { ascending: false }),
     sb.from('perfiles').select('*').order('nombre_completo'),
   ])
 

@@ -256,7 +256,7 @@ export function SidebarContent({ perfil, puedeSimular = false, verComo = null, v
 
       {/* Usuario con sesión iniciada — quién está usando la app en este dispositivo */}
       {perfil && (
-        <div className="flex items-center gap-2.5 px-4 py-2 mx-2 mb-1 rounded-md" title={perfil.email}>
+        <Link href="/mi-cuenta" onClick={onNav} className="flex items-center gap-2.5 px-4 py-2 mx-2 mb-1 rounded-md transition-colors hover:bg-[#3D4450]" title={`${perfil.email} — Mi cuenta`}>
           <div className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold text-white flex-shrink-0"
             style={{ background: `linear-gradient(120deg, ${cfg.grad[0]}, ${cfg.grad[1]})` }}>
             {inicialesDe(perfil.nombre_completo)}
@@ -265,7 +265,7 @@ export function SidebarContent({ perfil, puedeSimular = false, verComo = null, v
             <div className="text-[12px] font-semibold text-white leading-tight truncate">{perfil.nombre_completo}</div>
             <div className="text-[10px] leading-tight truncate" style={{ color: '#6B7480' }}>{perfil.email}</div>
           </div>
-        </div>
+        </Link>
       )}
 
       {/* Cerrar sesión */}

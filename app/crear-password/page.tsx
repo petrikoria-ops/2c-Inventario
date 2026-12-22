@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { Loader2 } from 'lucide-react'
 import { getSupabaseBrowser } from '@/lib/supabase/client'
+import { validarClave } from '@/lib/auth/clave'
 
 // Página a la que apunta el correo de invitación (ver redirectTo en
 // app/api/admin/solicitudes/[id]/aprobar/route.ts). El link de Supabase
@@ -11,6 +12,11 @@ import { getSupabaseBrowser } from '@/lib/supabase/client'
 // tokens en el hash, según la configuración del proyecto) pero SIN
 // contraseña propia — esta pantalla es el único lugar donde el usuario
 // nuevo la define antes de poder usar el sistema normalmente.
+//
+// También es adonde el middleware lleva a quien entró con una CLAVE TEMPORAL
+// (perfiles.debe_cambiar_clave = true): ya tiene sesión y solo define la suya.
+// La clave se guarda por /api/cuenta/clave-inicial (el servidor valida la
+// política: 10+ caracteres con mayúscula, minúscula y número).
 export default function CrearPasswordPage() {
   const router = useRouter()
   const [ready, setReady] = useState(false)
@@ -80,8 +86,9 @@ export default function CrearPasswordPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (password.length < 8) {
-      setError('La contraseña debe tener al menos 8 caracteres.')
+    const motivo = validarClave(password)
+    if (motivo) {
+      setError(motivo)
       return
     }
     if (password !== confirmar) {
@@ -89,13 +96,24 @@ export default function CrearPasswordPage() {
       return
     }
     setLoading(true)
-    const sb = getSupabaseBrowser()
-    const { error } = await sb.auth.updateUser({ password })
-    setLoading(false)
-    if (error) {
-      setError('No se pudo guardar la contraseña: ' + error.message)
+    try {
+      const res = await fetch('/api/cuenta/clave-inicial', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nueva: password }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(data.error ?? 'No se pudo guardar la contraseña.')
+        setLoading(false)
+        return
+      }
+    } catch {
+      setError('No se pudo conectar. Revisa tu conexión e intenta de nuevo.')
+      setLoading(false)
       return
     }
+    setLoading(false)
     router.replace('/')
     router.refresh()
   }
@@ -114,7 +132,7 @@ export default function CrearPasswordPage() {
         <div className="bg-white rounded-xl shadow-lg p-8 w-full max-w-sm text-center">
           <h1 className="text-lg font-bold mb-2" style={{ color: '#2E333A' }}>Enlace no válido o vencido</h1>
           <p className="text-sm text-brand-n500 mb-5">
-            Pide al Administrador de software que te reenvíe la invitación desde /admin/solicitudes.
+            Pide al Administrador de software que te reenvíe el acceso desde «Gestión de usuarios» (botón «Reenviar acceso»).
           </p>
           <a href="/login" className="btn btn-outline w-full justify-center">Volver al inicio de sesión</a>
         </div>
@@ -138,7 +156,7 @@ export default function CrearPasswordPage() {
               id="nueva-password"
               type="password" required autoFocus className="input"
               value={password} onChange={e => setPassword(e.target.value)}
-              placeholder="Mínimo 8 caracteres"
+              placeholder="Mínimo 10, con mayúscula, minúscula y número"
             />
           </div>
           <div>

@@ -261,4 +261,106 @@ console.log('\nAjustes de inventario');
   ok((await fallo(() => rpc(`select * from resolver_ajuste_inventario($1, 'otro')`, [s2.id])))?.hint === 'datos', 'un estado distinto de aprobado/rechazado se rechaza');
 }
 
+// ── Registro de usuarios (bloque 5) ──────────────────────────────────────────────────────────────
+console.log('\nRegistro — solicitudes de acceso');
+{
+  const anon = (q, a) => t.como(null, () => sql(q, a));
+  const svc = (q, a) => t.como(null, () => sql(q, a), 'service_role');
+  const ins = (email, extra = {}) => anon(
+    `insert into solicitudes_enrolamiento (nombre_completo, email, departamento_solicitado, puesto_solicitado) values ($1, $2, $3, $4)`,
+    [extra.nombre ?? 'Ana Prueba', email, extra.depto ?? 'bodega', extra.puesto ?? 'Bodeguero'],
+  );
+
+  ok((await t.codigo(() => ins('nueva@example.com'))) === null, 'un anónimo puede solicitar acceso SIN código de verificación (la columna ya es opcional)');
+  ok((await t.codigo(() => ins('NUEVA@example.com'))) === '23505', 'una segunda solicitud PENDIENTE con el mismo correo (aunque cambien las mayúsculas) → 23505');
+  ok((await t.codigo(() => ins('otra@example.com'))) === null, 'otro correo sí puede solicitar');
+  ok((await t.codigo(() => anon(`insert into solicitudes_enrolamiento (nombre_completo, email, departamento_solicitado, puesto_solicitado, estado) values ('x y', 'p@example.com', 'bodega', 'Bodeguero', 'aprobada')`))) === '42501', 'un anónimo NO puede crear una solicitud ya «aprobada» (RLS) → 42501');
+  ok((await t.codigo(() => anon(`insert into solicitudes_enrolamiento (nombre_completo, email, departamento_solicitado, puesto_solicitado, resuelto_en) values ('x y', 'q@example.com', 'bodega', 'Bodeguero', now())`))) === '42501', 'tampoco una con resuelto_en ya fijado → 42501');
+  ok((await t.codigo(() => ins('r@example.com', { depto: 'gerencia_falsa' }))) === '23514', 'un departamento que no existe → 23514 (CHECK)');
+  ok((await t.codigo(() => ins('s@example.com', { nombre: 'x'.repeat(121) }))) === '23514', 'un nombre de 121 caracteres → 23514 (CHECK)');
+  ok((await t.una(`select count(*)::int n from solicitudes_enrolamiento`)).n >= 2 && (await anon(`select id from solicitudes_enrolamiento`)).rows.length === 0, 'un anónimo no ve ninguna solicitud (RLS: 0 filas aunque existan)');
+
+  // Reserva condicional: la usa /api/admin/solicitudes/[id]/aprobar
+  const fila = await t.una(`select id from solicitudes_enrolamiento where email = 'nueva@example.com'`);
+  const reservar = () => svc(`update solicitudes_enrolamiento set estado = 'aprobada', resuelto_en = now() where id = $1 and estado = 'pendiente' returning id`, [fila.id]);
+  const [a, b] = await Promise.all([reservar(), reservar()]);
+  ok(a.rows.length + b.rows.length === 1, 'dos aprobaciones «a la vez» de la misma solicitud: solo UNA consigue la reserva');
+
+  // Deshacer: la solicitud vuelve a pendiente (y se puede volver a aprobar)
+  const dev = await svc(`update solicitudes_enrolamiento set estado = 'pendiente', resuelto_en = null, resuelto_por = null where id = $1 and estado = 'aprobada' returning id`, [fila.id]);
+  ok(dev.rows.length === 1, 'si falla el alta, la solicitud vuelve a pendiente');
+  ok((await reservar()).rows.length === 1, '…y se puede reservar de nuevo');
+
+  // Ya aprobada: el mismo correo puede volver a pedir acceso (el índice solo cubre las pendientes)
+  ok((await t.codigo(() => ins('nueva@example.com'))) === null, 'una vez resuelta, el mismo correo puede volver a solicitar');
+  // Caso límite documentado: devolver a pendiente choca si ya hay otra pendiente con ese correo
+  ok((await t.codigo(() => svc(`update solicitudes_enrolamiento set estado = 'pendiente' where id = $1`, [fila.id]))) === '23505', 'devolver a pendiente cuando ya hay otra pendiente con ese correo → 23505 (el código lo registra en error_log)');
+
+  const sinClave = await t.una(`select column_default d, is_nullable n from information_schema.columns where table_name = 'perfiles' and column_name = 'debe_cambiar_clave'`);
+  ok(sinClave && sinClave.n === 'NO' && /false/.test(sinClave.d), 'perfiles.debe_cambiar_clave existe, NOT NULL y por defecto false (las cuentas actuales no se ven afectadas)');
+}
+
+console.log('\nRegistro — cuenta y ficha de trabajador');
+{
+  const admin = await t.usuario('admin_software', { departamento: 'admin_software', puesto: 'Administrador de software' });
+  const u1 = await t.usuario('maestro', NEG);
+  const u2 = await t.usuario('maestro', NEG);
+  ok((await t.codigo(() => t.como(u1, () => sql(`update perfiles set debe_cambiar_clave = false where id = $1`, [u1])))) === '42501', 'un usuario NO puede limpiarse debe_cambiar_clave con su sesión → 42501');
+  ok((await t.codigo(() => t.como(admin, () => sql(`update perfiles set debe_cambiar_clave = false where id = $1`, [u1])))) === '42501', 'ni un admin_software con su sesión (solo el servidor escribe perfiles) → 42501');
+  const w = await t.como(null, () => sql(`update perfiles set debe_cambiar_clave = true where id = $1 returning debe_cambiar_clave`, [u1]), 'service_role');
+  ok(w.rows[0].debe_cambiar_clave === true, 'la llave de servicio sí marca debe_cambiar_clave');
+
+  const t1 = await t.crear('trabajadores', { nombre: 'Trabajador 1' });
+  const t2 = await t.crear('trabajadores', { nombre: 'Trabajador 2' });
+  const t3 = await t.crear('trabajadores', { nombre: 'Trabajador 3' });
+  ok(t1.perfil_id === null, 'trabajadores.perfil_id es opcional (nulo por defecto)');
+  await t.editar('trabajadores', t1.id, { perfil_id: u1 });
+  ok((await t.codigo(() => t.editar('trabajadores', t2.id, { perfil_id: u1 }))) === '23505', 'una cuenta no puede estar en DOS fichas → 23505');
+  await t.editar('trabajadores', t2.id, { perfil_id: u2 });
+  await t.editar('trabajadores', t3.id, { perfil_id: null });
+  ok((await t.una(`select count(*)::int n from trabajadores where perfil_id is null`)).n >= 1, 'varias fichas sin cuenta conviven (el índice es parcial)');
+  await t.db.query(`delete from auth.users where id = $1`, [u2]);
+  ok((await t.una(`select perfil_id from trabajadores where id = $1`, [t2.id])).perfil_id === null, 'al borrar la cuenta solo se suelta el vínculo; la ficha sigue');
+}
+
+// ── Helpers de código (se importan los .ts directamente: Node 22.18+) ───────────────────────────
+console.log('\nRegistro — clave, destino del login y cookie firmada');
+{
+  const { validarClave, generarClaveTemporal } = await import('../lib/auth/clave.ts');
+  ok(validarClave('Abcdefgh1') !== null, 'clave de 9 caracteres → rechazada');
+  ok(validarClave('abcdefghij1') !== null, 'sin mayúscula → rechazada');
+  ok(validarClave('ABCDEFGHIJ1') !== null, 'sin minúscula → rechazada');
+  ok(validarClave('Abcdefghijk') !== null, 'sin número → rechazada');
+  ok(validarClave('Abcdefghi1') === null, 'Abcdefghi1 (10, may+min+núm) → aceptada');
+  ok(validarClave(undefined) !== null && validarClave('A1' + 'a'.repeat(200)) !== null, 'no-texto y más de 128 caracteres → rechazadas');
+  const claves = Array.from({ length: 500 }, () => generarClaveTemporal());
+  ok(claves.every((c) => validarClave(c) === null && c.length === 14), '500 claves temporales: todas cumplen la política y miden 14');
+  ok(new Set(claves).size === 500, '…y todas son distintas');
+  ok(claves.every((c) => !/[0OIl1]/.test(c)), '…sin caracteres que se confunden al dictarlas (0 O I l 1)');
+
+  const { rutaInterna } = await import('../lib/auth/siguiente.ts');
+  ok(rutaInterna('/materiales?q=a') === '/materiales?q=a', 'next interno se conserva');
+  const malos = ['https://sitio-malo.com', '//sitio-malo.com', '/\\sitio-malo.com', 'javascript:alert(1)', '/\nhttps://x.com', 'http://x.com', '', null, undefined];
+  ok(malos.every((m) => rutaInterna(m) === '/'), 'next externo, // , barra invertida, javascript:, saltos de línea, vacío → siempre «/»');
+  ok(rutaInterna('/login') === '/' && rutaInterna('/crear-password') === '/', 'next hacia pantallas de acceso → «/» (evita bucles)');
+
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'llave-de-prueba';
+  const { firmarPerfilOk, leerPerfilOk, PERFIL_TTL_SEG } = await import('../lib/auth/cookiePerfil.ts');
+  const ahora = Date.now();
+  const v = await firmarPerfilOk('uid-1', true, ahora);
+  ok(PERFIL_TTL_SEG <= 60, `la cookie del middleware dura ${PERFIL_TTL_SEG} s (máximo 60)`);
+  ok((await leerPerfilOk(v, 'uid-1', ahora + 30_000))?.debeCambiarClave === true, 'cookie válida: se lee y trae debe_cambiar_clave');
+  ok((await leerPerfilOk(v, 'uid-1', ahora + 61_000)) === null, 'cookie vencida (> 60 s) → se vuelve a consultar');
+  ok((await leerPerfilOk(v, 'uid-2', ahora)) === null, 'cookie de OTRO usuario → rechazada');
+  ok((await leerPerfilOk(v.replace(/\.1\./, '.0.'), 'uid-1', ahora)) === null, 'cookie con la bandera manipulada → rechazada');
+  ok((await leerPerfilOk('uid-1', 'uid-1', ahora)) === null, 'la cookie vieja (solo el id del usuario, sin firma) ya no sirve');
+  ok((await leerPerfilOk(v.slice(0, -2) + '00', 'uid-1', ahora)) === null, 'firma alterada → rechazada');
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  ok((await firmarPerfilOk('uid-1', false)) === null && (await leerPerfilOk(v, 'uid-1', ahora)) === null, 'sin secreto configurado no se cachea nada (se consulta siempre)');
+
+  const { escapeHtml, lineaSegura } = await import('../lib/email/escapeHtml.ts');
+  ok(escapeHtml('<img src=x onerror=alert(1)> & "q"') === '&lt;img src=x onerror=alert(1)&gt; &amp; &quot;q&quot;', 'escapeHtml neutraliza etiquetas y comillas');
+  ok(!/[\r\n]/.test(lineaSegura('Ana\r\nBcc: x@y.cl')), 'lineaSegura quita saltos de línea (cabeceras del correo)');
+}
+
 cerrar();

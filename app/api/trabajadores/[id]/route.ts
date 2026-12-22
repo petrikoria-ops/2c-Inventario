@@ -10,7 +10,9 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
   const sb   = getSupabaseServer()
   const body = await req.json()
-  const { error } = await sb.from('trabajadores').update(body).eq('id', params.id)
+  // perfil_id no se acepta aquí: el vínculo con una cuenta solo lo hace un admin (PUT …/cuenta).
+  const { perfil_id: _perfilId, ...datos } = body ?? {}
+  const { error } = await sb.from('trabajadores').update(datos).eq('id', params.id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ ok: true })
 }
