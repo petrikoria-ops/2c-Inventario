@@ -33,9 +33,9 @@ export const FUNCIONALIDADES: Funcionalidad[] = [
   { clave: 'etiquetas',          nombre: 'Etiquetas',             grupo: 'Bodega', defecto: 'activo', rutas: ['/etiquetas'] },
   { clave: 'ubicaciones',        nombre: 'Ubicaciones',           grupo: 'Bodega', defecto: 'activo', rutas: ['/ubicaciones'] },
   { clave: 'proyectos',          nombre: 'Obras (lista como destino)', grupo: 'Obras', defecto: 'activo', rutas: ['/proyectos'] },
-  // ── Conteo (fase 2) ya activo; ingresos y picking se activan al terminarlos (fases 3 y 4) ──────────────────────────────────────────────
+  // ── Conteo (fase 2) e ingresos (fase 3) ya activos; picking se activa al terminarlo (fase 4) ──────────────────────────────────────────────
   { clave: 'conteo',   nombre: 'Conteo de inventario',  grupo: 'Bodega', defecto: 'activo',        rutas: ['/conteo'] },
-  { clave: 'ingresos', nombre: 'Ingresos (recepciones)', grupo: 'Bodega', defecto: 'en_desarrollo', rutas: ['/ingresos'] },
+  { clave: 'ingresos', nombre: 'Ingresos (recepciones)', grupo: 'Bodega', defecto: 'activo',        rutas: ['/ingresos'] },
   { clave: 'picking',  nombre: 'Picking',                grupo: 'Bodega', defecto: 'en_desarrollo', rutas: ['/picking'] },
   // ── Pendientes de decisión del jefe ──────────────────────────────────────────────────────
   { clave: 'herramientas',         nombre: 'Herramientas',          grupo: 'Herramientas y personas', defecto: 'en_desarrollo', rutas: ['/herramientas'] },

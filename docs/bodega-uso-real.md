@@ -16,7 +16,7 @@ elegir la ubicación · aprueba el cierre de un conteo el Encargado de bodega (y
   devuelven false para lo apagado, incluida Gerencia) y API (`requireActivo()` en las rutas sin chequeo de permiso).
   Admin ve todo con etiqueta «En desarrollo». Sin la tabla, rige el `defecto` del catálogo (mismo estado inicial).
 - **Activos por defecto**: materiales, importar, movimientos, ajustes, pedidos a bodega, despachos, etiquetas, ubicaciones y
-  la lista de Obras; desde la fase 2 también **conteo**. **En desarrollo**: ingresos y picking (se activan al terminar las fases 3 y 4), herramientas y su
+  la lista de Obras; desde las fases 2 y 3 también **conteo** e **ingresos**. **En desarrollo**: picking (se activa al terminar la fase 4), herramientas y su
   entrega, trabajadores, entrega por mano, compras, proveedores, detalle de obra y todo lo demás.
 - **Lugares y ubicaciones** (`20261225110000`): `lugares` (3 sembrados + vehículos) y `ubicaciones` con código fijo
   (`^[A-Z0-9][A-Z0-9-]{0,29}$`, inmutable), nombre y zona editables, desactivar en vez de borrar. Escriben solo Encargado /
@@ -27,7 +27,7 @@ elegir la ubicación · aprueba el cierre de un conteo el Encargado de bodega (y
   (`20261225120000`) · el stock inicial al crear/importar materiales entra como movimiento (antes se escribía directo) y
   `POST /api/materiales` solo acepta columnas permitidas · saludo de Inicio en hora de Chile.
 - **Pendientes de fases siguientes**: cámara en `Permissions-Policy` (fase 2, con el escáner) · «comprado» no ingresa stock
-  (fase 3, ingresos) · `despachar_pedido_bodega` todo o nada (fase 4, picking/entrega parcial).
+  (resuelto en la fase 3: el stock entra por recepción) · `despachar_pedido_bodega` todo o nada (fase 4, picking/entrega parcial).
 
 ### Orden de despliegue (Fase 1)
 1. Con `docs/verificar-migraciones.sql` comprobar qué falta. Aplicar por fecha: `130000` (stock y folios) primero si falta.
@@ -95,3 +95,29 @@ Ojo: cada migración que redefine `siguiente_folio` pisa a la anterior; no volve
 - Quien cuenta ve su propia cola solo en ese celular (localStorage): si cambia de aparato con líneas sin enviar, esas líneas
   quedan en el primero hasta que vuelva a abrir el conteo ahí.
 - Un conteo de varias personas sobre la MISMA ubicación y material se resuelve con «reemplazar/sumar» y el aviso; no hay fusión automática.
+
+## Fase 3 — ingresos (hecha en local)
+- **Qué hace** (`/ingresos`): recepción de varios ítems con proveedor, tipo y N° de guía/factura, ubicación (general y por ítem) y quién
+  recibió (queda el usuario que crea y el que confirma). Se escanea (cámara o pistola) o se busca el material; si el ingreso
+  viene de una compra (`solicitudes_compra`) se ve «pedido / ya recibido / falta» y el botón «Agregar lo pendiente».
+- **Recepción parcial**: lo recibido de cada ítem de la compra se calcula de las recepciones confirmadas (vista `v_solicitud_item_recibido`);
+  se pueden hacer varias recepciones contra la misma compra hasta completar. No se toca la tabla `solicitudes_compra` (su estado no cambia).
+- **Confirmar = una sola vez**: la recepción nace en borrador (`guardar_recepcion`, idempotente por `client_id`). `confirmar_recepcion`
+  bloquea la fila: apretarlo dos veces (o refrescar y reintentar) devuelve `ya_confirmada` y NO vuelve a sumar. Todo o nada:
+  si un ítem falla (p. ej. material desactivado) no entra ninguno. El stock entra solo vía `registrar_movimiento` (historial + `stock_ubicacion`).
+- **Documento único**: no se puede confirmar dos veces la misma guía/factura del mismo proveedor (el error nombra el folio). Folio `IN-AAAA-NNN`.
+- **Permisos**: ver y crear = `puede_mover_stock()` (Bodega o Taller de cualquier nivel, Gerencia, admin software), en SQL y en
+  `puedeMoverStock()` (TypeScript, comprobado igual en pruebas). Sin escritura directa a las tablas: todo por funciones.
+- Módulo `ingresos` **activo** por defecto (la migración también lo activa en `modulos_estado` si nadie lo tocó). Cámara permitida en `/ingresos/*`.
+
+### Orden de despliegue (Fase 3)
+1. `docs/verificar-migraciones.sql`: deben estar aplicadas `20261226100000` y `20261226110000` (la nueva redefine `siguiente_folio` con todos los prefijos).
+2. Aplicar `20261227100000_ingresos.sql` **ANTES del código** (el código llama funciones nuevas).
+3. Desplegar el código.
+
+### Límites conocidos (Fase 3)
+- Probado en PGlite: permisos, borrador idempotente, doble confirmación simultánea, suma única, ubicación por ítem, parcial contra compra,
+  guía duplicada, todo o nada, sin descuadres, y la lógica del formulario. **NO probado**: cámara/pistola reales, pantallas con sesión real, bloqueo entre conexiones reales.
+- Sin cola sin señal (a diferencia del conteo): si falla la red, la pantalla conserva lo escrito y reintentar es seguro (mismo `client_id`).
+- Una recepción confirmada no se edita ni se anula: se corrige con un ajuste de inventario.
+- «Comprado» en Compras sigue sin ingresar stock; el stock entra solo por una recepción. El módulo de compras sigue en desarrollo.

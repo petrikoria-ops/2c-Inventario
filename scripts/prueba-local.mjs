@@ -441,11 +441,11 @@ console.log('\nMódulos — interruptor «Próximamente»');
   await svc(`update modulos_estado set estado = 'en_desarrollo' where clave = 'compras'`);
 
   // Lógica pura
-  const est = resolverEstados([{ clave: 'compras', estado: 'activo' }, { clave: 'no_existe', estado: 'activo' }, { clave: 'ingresos', estado: 'raro' }]);
-  ok(est.compras === 'activo' && est.ingresos === 'en_desarrollo' && !('no_existe' in est), 'resolverEstados ignora claves desconocidas y estados inválidos');
+  const est = resolverEstados([{ clave: 'compras', estado: 'activo' }, { clave: 'no_existe', estado: 'activo' }, { clave: 'picking', estado: 'raro' }]);
+  ok(est.compras === 'activo' && est.picking === 'en_desarrollo' && !('no_existe' in est), 'resolverEstados ignora claves desconocidas y estados inválidos');
   ok(enDesarrollo(resolverEstados(null)).includes('trabajadores') && !enDesarrollo(resolverEstados(null)).includes('materiales'), 'por defecto: materiales activo, trabajadores en desarrollo');
   const activos = FUNCIONALIDADES.filter((f) => f.defecto === 'activo').map((f) => f.clave).sort().join(',');
-  ok(activos === 'conteo,despachos,etiquetas,importar,materiales,movimientos,pedidos_bodega,proyectos,solicitudes_ajuste,ubicaciones', 'activos por defecto = alcance autorizado por el jefe: ' + activos);
+  ok(activos === 'conteo,despachos,etiquetas,importar,ingresos,materiales,movimientos,pedidos_bodega,proyectos,solicitudes_ajuste,ubicaciones', 'activos por defecto = alcance autorizado por el jefe: ' + activos);
   const rutas = { '/': null, '/materiales': 'materiales', '/proyectos': 'proyectos', '/proyectos/7': 'proyectos_detalle', '/solicitudes-ajuste': 'solicitudes_ajuste', '/solicitudes/nueva': 'compras',
     '/herramientas/entregar': 'herramientas_entrega', '/herramientas': 'herramientas', '/entregas/nueva': 'entrega_mano', '/salidas/nueva': 'despachos', '/checklist-drs': 'checklist_drs', '/checklist': 'checklist', '/mi-cuenta': null, '/admin/modulos': null };
   ok(Object.entries(rutas).every(([r, k]) => funcionDeRuta(r) === k), 'cada ruta cae en su funcionalidad (prefijo más largo gana)');
@@ -763,6 +763,125 @@ console.log('\nConteo — reconteo, anulación y conteo general');
   ok((await stockDe(Mc.id)) === 0 && Number((await t.una(`select coalesce(sum(s.cantidad), 0) s from stock_ubicacion s join materiales m on m.id = s.material_id and m.activo where s.ubicacion_id = $1`, [sin])).s) === 0,
     'conteo general con «no contados en cero»: lo que quedó sin ubicar (de materiales activos) se da por no encontrado');
   ok((await descuadre()) === 0, 'sin descuadres al final');
+}
+
+// ── Ingresos / recepciones (bodega, fase 3) ──────────────────────────────────────────────────────
+console.log('\nIngresos (recepciones)');
+const guardarIn = (uid, cid, cab, items) => por(uid, `select guardar_recepcion($1, $2::jsonb, $3::jsonb) r`, [cid, JSON.stringify(cab), JSON.stringify(items)]);
+const confirmarIn = (uid, id) => por(uid, `select confirmar_recepcion($1) r`, [id]);
+{
+  const sin = (await t.una(`select id from ubicaciones where codigo = 'SIN-UBICAR'`)).id;
+  const uI1 = await nuevaUb('I-1'); const uI2 = await nuevaUb('I-2');
+  const prov = await t.crear('proveedores', { nombre: 'Proveedor Uno' });
+  const Ma = await material('IN-A', 0); const Mb = await material('IN-B', 5); const Mc = await material('IN-C', 0);
+  const sol = await t.crear('solicitudes_compra', { numero: `SC-${anio}-901`, estado: 'comprado' });
+  const sa = await t.crear('solicitudes_compra_items', { solicitud_id: sol.id, material_id: Ma.id, codigo: 'IN-A', descripcion: 'A', cantidad_pedida: 10 });
+  const sb2 = await t.crear('solicitudes_compra_items', { solicitud_id: sol.id, material_id: Mb.id, codigo: 'IN-B', descripcion: 'B', cantidad_pedida: 4 });
+  const cab = { proveedor_id: prov.id, documento_tipo: 'guia', documento_numero: 'G-100', solicitud_id: sol.id, ubicacion_id: uI1 };
+
+  // Permisos
+  ok((await t.codigo(() => guardarIn(oficina2, nuevoId(), cab, [])))=== '42501', 'Oficina técnica no registra ingresos → 42501');
+  ok((await t.codigo(() => guardarIn(null, nuevoId(), cab, [])))=== '42501', 'sin sesión → 42501');
+  ok((await t.codigo(() => por(oficina2, `select * from recepciones`))) === null && (await por(oficina2, `select id from recepciones`)).rows.length === 0, 'quien no mueve stock no ve recepciones');
+  ok((await t.codigo(() => por(bodeguero2, `insert into recepciones (folio, client_id) values ('X', gen_random_uuid())`))) === '42501', 'sin escritura directa → 42501');
+
+  // Borrador idempotente
+  const cid = nuevoId();
+  const r1 = (await guardarIn(bodeguero2, cid, cab, [{ material_id: Ma.id, cantidad: 6, solicitud_item_id: sa.id }])).rows[0].r;
+  const r1b = (await guardarIn(bodeguero2, cid, cab, [{ material_id: Ma.id, cantidad: 6, solicitud_item_id: sa.id }, { material_id: Mb.id, cantidad: 2, ubicacion_id: uI2, solicitud_item_id: sb2.id }])).rows[0].r;
+  ok(r1.id === r1b.id && r1.folio === `IN-${anio}-001` && (await t.una(`select count(*)::int n from recepciones where client_id = $1`, [cid])).n === 1, `guardar dos veces el mismo formulario = una recepción (${r1.folio})`);
+  ok((await t.una(`select count(*)::int n from recepcion_items where recepcion_id = $1`, [r1.id])).n === 2, 'guardar de nuevo reemplaza los ítems (no los duplica)');
+  ok((await stockDe(Ma.id)) === 0, 'un borrador NO toca el stock');
+  ok((await t.codigo(() => guardarIn(contador2, cid, cab, [])))=== '42501', 'otra persona de bodega (no jefe) no edita el borrador ajeno → 42501');
+
+  // Validaciones
+  ok((await fallo(() => guardarIn(bodeguero2, nuevoId(), cab, [{ material_id: Ma.id, cantidad: 0 }])))?.hint === 'datos', 'cantidad 0 → datos');
+  ok((await fallo(() => guardarIn(bodeguero2, nuevoId(), cab, [{ material_id: 999999, cantidad: 1 }])))?.hint === 'datos', 'material inexistente → datos');
+  ok((await fallo(() => guardarIn(bodeguero2, nuevoId(), { ...cab, ubicacion_id: sin }, [])))?.hint === 'datos', 'SIN-UBICAR no es destino válido');
+  ok((await fallo(() => guardarIn(bodeguero2, nuevoId(), cab, [{ material_id: Mc.id, cantidad: 1, solicitud_item_id: sa.id }])))?.hint === 'datos', 'ítem ligado a la solicitud pero de otro material → datos');
+  ok((await fallo(() => guardarIn(bodeguero2, nuevoId(), { ...cab, documento_tipo: 'raro' }, [])))?.hint === 'datos', 'tipo de documento inválido → datos');
+
+  // Confirmar exige datos
+  const vacio = (await guardarIn(bodeguero2, nuevoId(), { proveedor_nombre: 'X' }, [])).rows[0].r;
+  ok((await fallo(() => confirmarIn(bodeguero2, vacio.id)))?.hint === 'datos', 'sin guía/factura ni ítems no se confirma');
+  await por(bodeguero2, `select anular_recepcion($1)`, [vacio.id]);
+  ok((await t.una(`select estado from recepciones where id = $1`, [vacio.id])).estado === 'anulada', 'un borrador se anula');
+
+  // Confirmar: suma una sola vez, aunque se llame dos veces «a la vez»
+  const dos = await Promise.all([confirmarIn(bodeguero2, r1.id), confirmarIn(bodeguero2, r1.id)]);
+  const flags = dos.map((x) => x.rows[0].r.ya_confirmada).sort();
+  ok(flags.join() === 'false,true', 'doble confirmación: una suma, la otra responde «ya confirmada»');
+  ok((await stockDe(Ma.id)) === 6 && (await stockDe(Mb.id)) === 7, 'el stock se sumó UNA vez (A 0→6, B 5→7)');
+  ok((await enUb(Ma.id, uI1)) === 6 && (await enUb(Mb.id, uI2)) === 2 && (await enUb(Mb.id, sin)) === 5, 'cada ítem entra a su ubicación (el de cabecera o el propio)');
+  const mv = await t.una(`select motivo, tipo from movimientos where material_id = $1 order by id desc limit 1`, [Ma.id]);
+  ok(mv.tipo === 'entrada' && mv.motivo.includes(r1.folio) && mv.motivo.includes('G-100') && mv.motivo.includes('Proveedor Uno'), 'el movimiento deja folio, guía y proveedor');
+  ok((await t.una(`select count(*)::int n from recepcion_items where recepcion_id = $1 and movimiento_id is not null`, [r1.id])).n === 2, 'cada ítem guarda su movimiento');
+  const c3 = (await confirmarIn(bodeguero2, r1.id)).rows[0].r;
+  ok(c3.ya_confirmada === true && (await stockDe(Ma.id)) === 6, 'confirmar otra vez más tarde tampoco suma');
+  ok((await fallo(() => guardarIn(bodeguero2, cid, cab, [])))?.hint === 'estado', 'una recepción confirmada no se edita');
+  ok((await fallo(() => por(bodeguero2, `select anular_recepcion($1)`, [r1.id])))?.hint === 'estado', 'ni se anula (se corrige con un ajuste)');
+  ok((await descuadre()) === 0, 'sin descuadres por ubicación');
+
+  // Recepción parcial ligada a la compra
+  const rec = async () => Object.fromEntries((await t.db.query(`select solicitud_item_id::text k, recibido from v_solicitud_item_recibido`)).rows.map((x) => [x.k, Number(x.recibido)]));
+  ok((await rec())[sa.id] === 6 && (await rec())[sb2.id] === 2, 'lo recibido por ítem de la compra: A 6 de 10, B 2 de 4');
+  const r2 = (await guardarIn(bodeguero2, nuevoId(), { ...cab, documento_numero: 'G-101' }, [{ material_id: Ma.id, cantidad: 4, solicitud_item_id: sa.id }])).rows[0].r;
+  await confirmarIn(ayudante2, r2.id);
+  ok((await rec())[sa.id] === 10 && (await stockDe(Ma.id)) === 10, 'la segunda entrega completa el pedido (A 10 de 10) y el stock suma 4 más');
+
+  // Misma guía del mismo proveedor: no se ingresa dos veces
+  const rd = (await guardarIn(bodeguero2, nuevoId(), cab, [{ material_id: Mc.id, cantidad: 3 }])).rows[0].r;
+  const dup = await fallo(() => confirmarIn(bodeguero2, rd.id));
+  ok(dup?.hint === 'datos' && dup.message.includes(r1.folio) && (await stockDe(Mc.id)) === 0, `la guía G-100 de ese proveedor ya se ingresó en ${r1.folio}: se rechaza y no suma`);
+  const otraProv = (await guardarIn(bodeguero2, nuevoId(), { proveedor_nombre: 'Otro proveedor', documento_tipo: 'guia', documento_numero: 'G-100' }, [{ material_id: Mc.id, cantidad: 3 }])).rows[0].r;
+  await confirmarIn(bodeguero2, otraProv.id);
+  ok((await stockDe(Mc.id)) === 3 && (await enUb(Mc.id, sin)) === 3, 'el mismo N° de otro proveedor sí entra (sin ubicación → SIN-UBICAR)');
+
+  // Todo o nada: si un ítem falla al confirmar, no entra ninguno
+  const Md = await material('IN-D', 0); const Me = await material('IN-E', 0);
+  const rf = (await guardarIn(bodeguero2, nuevoId(), { proveedor_nombre: 'P', documento_tipo: 'factura', documento_numero: 'F-1' }, [{ material_id: Md.id, cantidad: 5 }, { material_id: Me.id, cantidad: 5 }])).rows[0].r;
+  await t.db.query(`update materiales set activo = false where id = $1`, [Me.id]);
+  const ef = await fallo(() => confirmarIn(bodeguero2, rf.id));
+  ok(ef?.code === 'P0001' && (await stockDe(Md.id)) === 0 && (await t.una(`select estado from recepciones where id = $1`, [rf.id])).estado === 'borrador', 'material dado de baja entre medio: no entra NINGÚN ítem y sigue en borrador');
+  await t.db.query(`update materiales set activo = true where id = $1`, [Me.id]);
+  await confirmarIn(bodeguero2, rf.id);
+  ok((await stockDe(Md.id)) === 5 && (await stockDe(Me.id)) === 5, 'corregido el problema, el mismo borrador se confirma completo');
+  ok((await descuadre()) === 0, 'sin descuadres al final');
+}
+
+// Formulario de ingresos (lógica pura) y espejo de permisos
+console.log('\nIngresos — formulario y permisos');
+{
+  const { agregarMaterial, agregarPendientes, erroresParaConfirmar, armarEnvio, saldo } = await import('../lib/ingresos/form.ts');
+  const { puedeMoverStock } = await import('../lib/auth/permisos.ts');
+  let n = 0; const clave = () => `k${++n}`;
+  const A = { id: 1, codigo: 'A', descripcion: 'Mat A', unidad: 'un' };
+  const itemsSol = [{ id: 10, material_id: 1, codigo: 'A', descripcion: 'Mat A', unidad: 'un', pedida: 10, recibido: 6 }, { id: 11, material_id: 2, codigo: 'B', descripcion: 'Mat B', unidad: 'm', pedida: 4, recibido: 4 }, { id: 12, material_id: null, codigo: 'X', descripcion: 'Sin material', unidad: null, pedida: 3, recibido: 0 }];
+  let r = agregarMaterial([], A, itemsSol, clave);
+  ok(r.lineas.length === 1 && r.lineas[0].solicitud_item_id === 10 && !r.yaEstaba, 'al escanear un material de la compra, la fila queda ligada a su ítem');
+  const r2 = agregarMaterial(r.lineas, A, itemsSol, clave);
+  ok(r2.lineas.length === 1 && r2.yaEstaba && r2.clave === r.clave, 'escanear dos veces el mismo material no duplica la fila');
+  const pend = agregarPendientes([], itemsSol, clave);
+  ok(pend.length === 1 && pend[0].cantidad === '4' && saldo(itemsSol[0]) === 4, '«Agregar lo pendiente»: solo el ítem con saldo (4 de 10 faltan); salta lo completo y lo sin material');
+  const cab = { proveedor_id: null, proveedor_nombre: '', documento_tipo: '', documento_numero: '', solicitud_id: null, ubicacion_id: null, notas: '' };
+  ok(erroresParaConfirmar(cab, []).length === 4, 'vacío: faltan proveedor, tipo, número y materiales');
+  ok(erroresParaConfirmar({ ...cab, proveedor_nombre: 'P', documento_tipo: 'guia', documento_numero: '1' }, r.lineas).some((e) => e.includes('cantidad')), 'una fila sin cantidad impide confirmar');
+  const lin = [{ ...r.lineas[0], cantidad: '2,5' }];
+  ok(erroresParaConfirmar({ ...cab, proveedor_nombre: 'P', documento_tipo: 'guia', documento_numero: '1' }, lin).length === 0, 'con todo completo (cantidad «2,5») se puede confirmar');
+  ok(armarEnvio({ ...cab, proveedor_nombre: ' P ' }, lin).items[0].cantidad === 2.5 && armarEnvio({ ...cab, proveedor_nombre: ' P ' }, lin).cabecera.proveedor_nombre === 'P', 'el envío convierte la coma decimal y recorta espacios');
+
+  const perfil = (nivel, departamento) => ({ id: 'x', activo: true, nivel_acceso: nivel, departamento });
+  ok(puedeMoverStock(perfil('maestro', 'bodega')) && puedeMoverStock(perfil('maestro', 'taller')) && puedeMoverStock(perfil('master', 'directiva')) && puedeMoverStock(perfil('admin_software', 'admin_software')), 'puedeMoverStock: bodega, taller, Gerencia y admin');
+  ok(!puedeMoverStock(perfil('administrador', 'oficina_tecnica')) && !puedeMoverStock({ ...perfil('maestro', 'bodega'), activo: false }) && !puedeMoverStock(null), 'no: otras áreas, cuentas inactivas ni sin sesión');
+  // Espejo exacto de la función SQL para cada combinación
+  const combos = [['maestro', 'bodega'], ['maestro', 'taller'], ['modificador', 'rrhh'], ['administrador', 'oficina_tecnica'], ['master', 'directiva'], ['admin_software', 'admin_software'], ['maestro', 'prevencion']];
+  let iguales = true;
+  for (const [nivel, dep] of combos) {
+    const uid = await t.usuario(nivel, { departamento: dep, puesto: 'X' });
+    const sqlOk = (await t.como(uid, () => sql(`select puede_mover_stock() v`))).rows[0].v;
+    if (sqlOk !== puedeMoverStock(perfil(nivel, dep))) iguales = false;
+  }
+  ok(iguales, 'puedeMoverStock (TypeScript) coincide con puede_mover_stock() (SQL) en 7 combinaciones');
 }
 
 // Cola de conteo en el celular (sin señal, reintentos, doble clic)

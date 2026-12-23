@@ -5,8 +5,8 @@ import { getPerfil, puedeVer, requireActivo } from '@/lib/auth/permisos.server'
 // Entrada común de las rutas de conteo: módulo encendido + persona con sesión y cuenta activa.
 // Quién puede contar, ver diferencias o cerrar lo decide la BASE (funciones SECURITY DEFINER y RLS);
 // aquí solo se corta lo evidente y se evita llegar a la base sin sesión.
-export async function entrada(): Promise<{ error: NextResponse } | { error: null }> {
-  const apagado = await requireActivo('conteo')
+export async function entrada(clave: 'conteo' | 'ingresos' = 'conteo'): Promise<{ error: NextResponse } | { error: null }> {
+  const apagado = await requireActivo(clave)
   if (apagado) return { error: apagado }
   const perfil = await getPerfil()
   if (!perfil || !perfil.activo) {

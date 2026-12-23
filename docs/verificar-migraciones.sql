@@ -23,6 +23,8 @@ select * from (
  union all select '20261226100000 stock por ubicación: tabla stock_ubicacion y ubicación SIN-UBICAR', to_regclass('public.stock_ubicacion') is not null and exists(select 1 from public.ubicaciones where codigo='SIN-UBICAR' and es_sistema)
  union all select '20261226110000 conteo: tablas y cerrar_conteo', to_regclass('public.conteo_sesiones') is not null and to_regclass('public.conteo_lineas') is not null and to_regprocedure('public.cerrar_conteo(bigint,boolean)') is not null
  union all select '20261226110000 conteo: siguiente_folio acepta CT', exists(select 1 from pg_proc where proname='siguiente_folio' and pronamespace='public'::regnamespace and prosrc like '%''CT''%')
+ union all select '20261227100000 ingresos: tablas y funciones', to_regclass('public.recepciones') is not null and to_regclass('public.recepcion_items') is not null and to_regprocedure('public.confirmar_recepcion(bigint)') is not null
+ union all select '20261227100000 ingresos: siguiente_folio acepta IN', exists(select 1 from pg_proc where proname='siguiente_folio' and pronamespace='public'::regnamespace and prosrc like '%''IN''%')
 ) t order by 1;
 
 -- Datos que conviene mirar antes de usar la bodega de verdad:

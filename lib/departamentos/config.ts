@@ -18,7 +18,7 @@ import {
   Calculator, CheckSquare, Bot,
   ShieldCheck, ShieldAlert, BarChart3, Warehouse, Hammer,
   DraftingCompass, HeartPulse, Crown, LayoutGrid, FileBarChart,
-  Truck, RotateCcw, FileText, MapPin, UserPlus, ClipboardCheck, Camera,
+  Truck, RotateCcw, FileText, MapPin, UserPlus, ClipboardCheck, Camera, PackagePlus,
 } from 'lucide-react'
 
 export interface AccionRapida {
@@ -82,6 +82,7 @@ const BODEGA: DeptConfig = {
     { href: '/herramientas/entregar', Icon: HardHat,     titulo: 'Entregar herramientas', desc: 'Comprobante + responsable',           modulo: 'herramientas', acento: A.naranja },
     { href: '/etiquetas',             Icon: Tag,         titulo: 'Imprimir etiqueta',     desc: 'Pallets, racks y cajones',            modulo: 'etiquetas',    acento: A.ambar },
     { href: '/ubicaciones',           Icon: MapPin,      titulo: 'Ubicaciones',           desc: 'Estantes, nombres y rótulos QR',      modulo: 'materiales',   acento: A.teal },
+    { href: '/ingresos',              Icon: PackagePlus, titulo: 'Ingresos',              desc: 'Recepción de mercadería con guía',    modulo: 'materiales',   acento: A.azul },
     { href: '/conteo',                Icon: ClipboardCheck, titulo: 'Conteo de inventario', desc: 'Contar por estante desde el celular', modulo: 'materiales',   acento: A.verde },
   ],
   herramientas: [

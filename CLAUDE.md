@@ -125,6 +125,10 @@ Cada funcionalidad está `activo` o `en_desarrollo` (`lib/modulos/catalogo.ts` +
 
 El stock se reparte por ubicación en `stock_ubicacion` (la suma por material = `stock_actual`; el stock que no está ubicado vive en la ubicación de sistema `SIN-UBICAR`). Se escribe SOLO con `registrar_movimiento(..., p_ubicacion_id)` y `mover_entre_ubicaciones()`, nunca directo. El inventariado es un **conteo por zona, a ciegas** (`/conteo`, tablas `conteo_*`, folio CT): lo cuentan personas asignadas desde el celular (cámara con `@zxing/browser` o pistola; cola local con reintentos, líneas idempotentes por `client_id`) y lo cierra, todo o nada, solo el Encargado de bodega o Gerencia (`cerrar_conteo`). Detalle y límites: `docs/bodega-uso-real.md` (Fase 2).
 
+## Ingresos (recepciones)
+
+`/ingresos`: recepción de varios ítems con proveedor, N° de guía/factura, ubicación y quién recibió, ligable a una compra (`solicitudes_compra`, con recepción parcial). Borrador (`guardar_recepcion`, idempotente por `client_id`) → `confirmar_recepcion` (una sola vez, todo o nada, stock solo vía `registrar_movimiento`); folio `IN`. Permiso = `puede_mover_stock()` / `puedeMoverStock()`. Una recepción confirmada se corrige con ajuste, no se edita. Detalle: `docs/bodega-uso-real.md` (Fase 3).
+
 ## Cuentas y acceso
 
 Alta por `/solicitar-acceso` → aprobación atómica en `/admin/solicitudes` (invitación por correo o clave temporal). `perfiles.debe_cambiar_clave` lleva a `/crear-password`; `/mi-cuenta` cambia la clave. El middleware revisa que la cuenta siga activa (cookie firmada de 60 s). Sin correo/primer master: `scripts/crear-master.mjs`. Cada uso de «Ver como» queda en `ver_como_log`.

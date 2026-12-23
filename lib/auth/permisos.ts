@@ -290,3 +290,11 @@ export function puedeGestionarUbicaciones(perfil: Perfil | null): boolean {
   return (perfil.departamento === 'bodega' || perfil.departamento === 'taller')
     && (perfil.nivel_acceso === 'administrador' || perfil.nivel_acceso === 'modificador')
 }
+
+// Quién registra ingresos y mueve stock entre ubicaciones. Espejo de la función SQL puede_mover_stock():
+// personal de Bodega y Taller (cualquier nivel), Gerencia y Administrador de software.
+export function puedeMoverStock(perfil: Perfil | null): boolean {
+  if (!perfil || !perfil.activo) return false
+  if (NIVELES_TOTALES.includes(perfil.nivel_acceso)) return true
+  return perfil.departamento === 'bodega' || perfil.departamento === 'taller'
+}

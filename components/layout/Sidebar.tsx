@@ -8,7 +8,7 @@ import {
   Package, Wrench, ArrowUpDown, Upload, PackageOpen, Handshake, HardHat, Users, Bot,
   ClipboardList, Building2, ShoppingCart, ListChecks, ShieldCheck, ShieldAlert, Zap,
   Calculator, CheckSquare, Tag, Menu, X, LogOut, UserCog, AlertOctagon, ChevronDown,
-  ClipboardCheck, Truck, RotateCcw, Camera, Clock, ToggleRight, MapPin,
+  ClipboardCheck, Truck, RotateCcw, Camera, Clock, ToggleRight, MapPin, PackagePlus,
 } from 'lucide-react'
 import { getSupabaseBrowser } from '@/lib/supabase/client'
 import { puedeVer, type Perfil, type Modulo, type Departamento } from '@/lib/auth/permisos'
@@ -58,6 +58,7 @@ const NAV: NavGroup[] = [
       { href: '/importar',     Icon: Upload,      label: 'Importar',     modulo: 'materiales' },
       { href: '/ubicaciones',  Icon: MapPin,      label: 'Ubicaciones',  modulo: 'materiales' },
       { href: '/conteo',       Icon: ClipboardCheck, label: 'Conteo de inventario', modulo: 'materiales' },
+      { href: '/ingresos',     Icon: PackagePlus, label: 'Ingresos',     modulo: 'materiales' },
     ],
   },
   {
