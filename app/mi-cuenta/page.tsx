@@ -4,6 +4,10 @@ import type { Metadata } from 'next'
 import { getPerfil } from '@/lib/auth/permisos.server'
 import { getDeptConfig } from '@/lib/departamentos/config'
 import FormCambiarClave from '@/components/cuenta/FormCambiarClave'
+import SelectorVista from '@/components/cuenta/SelectorVista'
+import { cookies } from 'next/headers'
+import { getSupabaseServer } from '@/lib/supabase/server'
+import { MODO_COOKIE, esModo, normalizarModo } from '@/lib/temas/modo'
 
 export const metadata: Metadata = { title: 'Mi cuenta — 2C Inventario' }
 export const dynamic = 'force-dynamic'
@@ -17,6 +21,10 @@ export default async function MiCuentaPage() {
   const perfil = await getPerfil()
   if (!perfil) redirect('/login')
   const cfg = getDeptConfig(perfil.departamento, perfil.puesto)
+  const cookieModo = cookies().get(MODO_COOKIE)?.value
+  const modo = esModo(cookieModo)
+    ? cookieModo
+    : normalizarModo((await getSupabaseServer().from('preferencias_usuario').select('modo').eq('usuario_id', perfil.id).maybeSingle()).data?.modo)
 
   return (
     <div className="p-5 w-full max-w-3xl space-y-5">
@@ -43,6 +51,8 @@ export default async function MiCuentaPage() {
           Para cambiar tu departamento, puesto o nivel, pídeselo al Administrador de software.
         </p>
       </div>
+
+      <SelectorVista inicial={modo} />
 
       <FormCambiarClave />
     </div>

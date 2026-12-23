@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
+import { cookies } from 'next/headers'
 import './globals.css'
 import './temas.css'
 import AppShell from '@/components/layout/AppShell'
@@ -9,6 +10,8 @@ import { getContextoUsuario } from '@/lib/auth/verComo'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { puedeVerConectados } from '@/lib/auth/permisos'
 import type { PerfilDirectorio } from '@/types'
+import TemaSync from '@/components/layout/TemaSync'
+import { MODO_COOKIE, esModo, normalizarModo, SCRIPT_TEMA_AUTO, type Modo } from '@/lib/temas/modo'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -35,7 +38,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // la más lenta de las 4, no la suma de las 4. Mismo `sb` para las 4 en vez
   // de instanciar un cliente nuevo por consulta.
   const sb = getSupabaseServer()
-  const [erroresRes, mensajesRes, directorioRes, tareasRes] = await Promise.all([
+  // Modo de color: la cookie manda (pinta sin parpadeo); sin cookie (equipo nuevo) se lee de la base.
+  const cookieModo = cookies().get(MODO_COOKIE)?.value
+  const [erroresRes, mensajesRes, directorioRes, tareasRes, prefRes] = await Promise.all([
     // El conteo de errores pendientes depende del rol REAL (no del simulado).
     puedeSimular
       ? sb.from('error_log').select('*', { count: 'exact', head: true }).eq('resuelto', false)
@@ -59,7 +64,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     real
       ? sb.from('tareas_asignadas').select('*', { count: 'exact', head: true }).eq('asignado_a', real.id).eq('estado', 'pendiente')
       : Promise.resolve({ count: 0 }),
+
+    // Solo si falta la cookie del modo de color. Si la tabla aún no existe, devuelve error y se usa 'claro'.
+    real && !esModo(cookieModo)
+      ? sb.from('preferencias_usuario').select('modo').eq('usuario_id', real.id).maybeSingle()
+      : Promise.resolve({ data: null }),
   ])
+
+  const modo: Modo = esModo(cookieModo) ? cookieModo : normalizarModo((prefRes.data as { modo?: string } | null)?.modo)
 
   const erroresPendientes    = erroresRes.count ?? 0
   const mensajesNoLeidos     = mensajesRes.count ?? 0
@@ -67,8 +79,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const tareasPendientes     = tareasRes.count ?? 0
 
   return (
-    <html lang="es" className={inter.variable}>
+    <html
+      lang="es"
+      className={inter.variable}
+      data-modo={modo}
+      data-tema={modo === 'oscuro' ? 'oscuro' : undefined}
+      suppressHydrationWarning
+    >
+      <head>
+        {modo === 'auto' && <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA_AUTO }} />}
+      </head>
       <body>
+        <TemaSync modo={modo} guardarCookie={!esModo(cookieModo) && modo !== 'claro'} />
         <ToastProvider>
           <PresenceProvider perfil={real} noLeidosInicial={mensajesNoLeidos} tareasPendientesInicial={tareasPendientes}>
             <AppShell

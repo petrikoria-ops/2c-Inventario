@@ -386,6 +386,29 @@ console.log('\nVer como — registro de uso');
   ok((await t.codigo(() => t.como(dueno, () => sql(`delete from ver_como_log`)))) === '42501', 'ni un master borra el registro → 42501');
 }
 
+// ── Preferencias de vista (bloque 8, T-2) ────────────────────────────────────────────────────────
+console.log('\nPreferencias de vista — RLS por usuario');
+{
+  const ana = await t.usuario('maestro', NEG);
+  const beto = await t.usuario('master', { departamento: 'directiva', puesto: 'Gerente' });
+  const svc = (q, a) => t.como(null, () => sql(q, a), 'service_role');
+
+  const ins = await t.como(ana, () => sql(`insert into preferencias_usuario (usuario_id, modo) values ($1, 'oscuro') returning modo`, [ana]));
+  ok(ins.rows[0]?.modo === 'oscuro', 'cada usuario guarda su propio modo');
+  ok((await t.codigo(() => t.como(ana, () => sql(`insert into preferencias_usuario (usuario_id, modo) values ($1, 'claro')`, [beto])))) === '42501', 'no se puede crear la preferencia de otra persona → 42501');
+  ok((await t.codigo(() => t.como(beto, () => sql(`insert into preferencias_usuario (usuario_id, modo) values ($1, 'neon')`, [beto])))) === '23514', 'un modo fuera de claro/oscuro/auto → 23514');
+  const ajena = await t.como(beto, () => sql(`update preferencias_usuario set modo = 'claro' where usuario_id = $1 returning usuario_id`, [ana]));
+  ok(ajena.rows.length === 0, 'ni un master cambia la preferencia de otro (0 filas)');
+  ok((await t.como(beto, () => sql(`select usuario_id from preferencias_usuario`))).rows.length === 0, 'ni un master la lee: solo ve la suya');
+  ok((await t.como(ana, () => sql(`select usuario_id from preferencias_usuario`))).rows.length === 1, 'cada usuario lee la suya');
+  await svc(`update preferencias_usuario set actualizado_en = '2000-01-01' where usuario_id = $1`, [ana]);
+  const up = await t.como(ana, () => sql(`update preferencias_usuario set modo = 'auto' where usuario_id = $1 returning modo, actualizado_en > '2020-01-01' as sellada`, [ana]));
+  ok(up.rows[0]?.modo === 'auto' && up.rows[0]?.sellada === true, 'cambiar el modo funciona y sella actualizado_en');
+  ok((await t.codigo(() => t.como(ana, () => sql(`update preferencias_usuario set usuario_id = $1 where usuario_id = $2`, [beto, ana])))) === '42501', 'no se puede reasignar la fila a otro usuario → 42501');
+  ok((await t.codigo(() => t.como(ana, () => sql(`delete from preferencias_usuario where usuario_id = $1`, [ana])))) === '42501', 'los usuarios no borran preferencias → 42501');
+  ok((await t.codigo(() => t.como(null, () => sql(`select 1 from preferencias_usuario`)))) === '42501', 'sin sesión no se lee nada → 42501');
+}
+
 // ── Temas (bloque 8, fase T-1) ───────────────────────────────────────────────────────────────────
 console.log('\nTemas — Clásico idéntico a hoy y contraste');
 {
