@@ -133,7 +133,7 @@ export default function AvanceObra({ proyectoId, initialAvance, puedeEstructurar
   return (
     <div className="panel">
       <div className="panel-header"><ListChecks size={14} style={{ color: 'var(--n-500)' }} /><h2>Plan de avance</h2></div>
-      <div className="p-4 border-b" style={{ borderColor: '#EDEFF2' }}>
+      <div className="p-4 border-b" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
         <AvanceTimeline items={items} />
       </div>
       <div className="overflow-x-auto">
@@ -188,7 +188,7 @@ export default function AvanceObra({ proyectoId, initialAvance, puedeEstructurar
         </table>
       </div>
       {puedeEstructurar && (
-        <div className="flex gap-2 p-4 border-t" style={{ borderColor: '#EDEFF2' }}>
+        <div className="flex gap-2 p-4 border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
           <input className="input flex-1" placeholder="Nueva etapa…" value={nuevaEtapa}
             onChange={e => setNuevaEtapa(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && agregarEtapa()} />

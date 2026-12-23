@@ -95,7 +95,7 @@ export default function TablaMovimientos({ initialData, materiales, proyectos, e
         </div>
 
         {!editable && (
-          <div className="px-4 py-2.5 text-xs border-b" style={{ background: '#F3F4F6', borderColor: '#E8EAED', color: '#6B7280' }}>
+          <div className="px-4 py-2.5 text-xs border-b" style={{ background: 'rgb(var(--bg-hF3F4F6))', borderColor: 'rgb(var(--bd-hE8EAED))', color: 'rgb(var(--tx-h6B7280))' }}>
             Tu perfil tiene acceso de solo lectura a Movimientos — no puedes registrar movimientos nuevos.
           </div>
         )}
@@ -145,7 +145,7 @@ export default function TablaMovimientos({ initialData, materiales, proyectos, e
         </div>
 
         {filtered.length > 0 && (
-          <div className="flex items-center justify-center gap-3 px-4 py-3 border-t" style={{ borderColor: '#EEF0F2' }}>
+          <div className="flex items-center justify-center gap-3 px-4 py-3 border-t" style={{ borderColor: 'rgb(var(--bd-hEEF0F2))' }}>
             <span className="text-xs text-brand-n500">Mostrando {visible.length} de {num(total, 0)}</span>
             {hasMore && <button className="btn btn-outline btn-sm" onClick={loadMore}>Cargar más</button>}
             <div ref={sentinelRef} aria-hidden className="w-px h-px" />

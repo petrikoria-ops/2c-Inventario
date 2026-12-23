@@ -32,7 +32,7 @@ export default function PanelErrores({ initialData }: { initialData: ErrorLog[] 
   const resueltos  = errores.filter(e => e.resuelto)
 
   const fila = (e: ErrorLog) => (
-    <div key={e.id} className="border-b" style={{ borderColor: '#ECEEF1' }}>
+    <div key={e.id} className="border-b" style={{ borderColor: 'rgb(var(--bd-hECEEF1))' }}>
       <div className="flex items-center gap-3 p-3">
         <button className="flex-1 text-left flex items-center gap-2" onClick={() => setAbierto(abierto === e.id ? null : e.id)}>
           {abierto === e.id ? <ChevronUp size={14} className="text-brand-n500 flex-shrink-0" /> : <ChevronDown size={14} className="text-brand-n500 flex-shrink-0" />}
@@ -66,7 +66,7 @@ export default function PanelErrores({ initialData }: { initialData: ErrorLog[] 
 
       {resueltos.length > 0 && (
         <>
-          <div className="panel-header" style={{ borderTop: '1px solid #ECEEF1' }}><h2>Resueltos</h2></div>
+          <div className="panel-header" style={{ borderTop: '1px solid rgb(var(--bd-hECEEF1))' }}><h2>Resueltos</h2></div>
           {resueltos.map(fila)}
         </>
       )}

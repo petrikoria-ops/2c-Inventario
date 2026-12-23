@@ -31,11 +31,11 @@ function LoginForm() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-4" style={{ background: '#F5F6F7' }}>
+    <main className="min-h-screen flex items-center justify-center p-4" style={{ background: 'rgb(var(--bg-hF5F6F7))' }}>
       <form onSubmit={submit} className="bg-white rounded-xl shadow-lg p-8 w-full max-w-sm">
         <div className="flex flex-col items-center mb-6">
           <Image src="/logo-2c.png" alt="2C Montajes" width={48} height={48} priority />
-          <h1 className="text-lg font-bold mt-3" style={{ color: '#2E333A' }}>2C Inventario</h1>
+          <h1 className="text-lg font-bold mt-3" style={{ color: 'rgb(var(--tx-h2E333A))' }}>2C Inventario</h1>
           <p className="text-sm text-brand-n500">Inicia sesión para continuar</p>
         </div>
 

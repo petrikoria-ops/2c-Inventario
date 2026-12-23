@@ -65,7 +65,7 @@ export default function TablaPedidos({ initialData, puedeAprobar = false, puedeD
   if (rows.length === 0) {
     return (
       <div className="panel py-16 text-center">
-        <PackageOpen size={36} className="mx-auto mb-3" style={{ color: '#D8D8D8' }} />
+        <PackageOpen size={36} className="mx-auto mb-3" style={{ color: 'rgb(var(--tx-hD8D8D8))' }} />
         <p className="font-medium mb-1 text-brand-n500">No hay pedidos a bodega</p>
       </div>
     )
@@ -89,7 +89,7 @@ export default function TablaPedidos({ initialData, puedeAprobar = false, puedeD
           <tbody>
             {rows.map(p => (
               <tr key={p.id} className="tr-hover">
-                <td className="td"><span className="code font-bold" style={{ color: '#2E333A' }}>{p.numero}</span></td>
+                <td className="td"><span className="code font-bold" style={{ color: 'rgb(var(--tx-h2E333A))' }}>{p.numero}</span></td>
                 <td className="td text-sm text-slate-600">{fechaHora(p.creado_en)}</td>
                 <td className="td text-sm">{p.solicitante_nombre}</td>
                 <td className="td text-sm text-brand-n500">{p.proyectos ? <span className="code">{p.proyectos.ot}</span> : '—'}</td>

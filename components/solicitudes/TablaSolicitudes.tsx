@@ -49,7 +49,7 @@ export default function TablaSolicitudes({ initialData, editable = true }: Props
   if (rows.length === 0) {
     return (
       <div className="panel py-16 text-center">
-        <ClipboardList size={36} className="mx-auto mb-3" style={{ color: '#D8D8D8' }} />
+        <ClipboardList size={36} className="mx-auto mb-3" style={{ color: 'rgb(var(--tx-hD8D8D8))' }} />
         <p className="font-medium mb-1 text-brand-n500">No hay solicitudes de compra</p>
         <p className="text-sm mb-4 text-brand-n500">Crea una para comenzar a gestionar tus compras</p>
         {editable && <Link href="/solicitudes/nueva" className="btn btn-primary btn-sm">+ Nueva solicitud</Link>}
@@ -60,7 +60,7 @@ export default function TablaSolicitudes({ initialData, editable = true }: Props
   return (
     <div className="panel">
       {!editable && (
-        <div className="px-4 py-2.5 text-xs border-b" style={{ background: '#F3F4F6', borderColor: '#E8EAED', color: '#6B7280' }}>
+        <div className="px-4 py-2.5 text-xs border-b" style={{ background: 'rgb(var(--bg-hF3F4F6))', borderColor: 'rgb(var(--bd-hE8EAED))', color: 'rgb(var(--tx-h6B7280))' }}>
           Tu perfil tiene acceso de solo lectura a Compras — no puedes crear, editar ni eliminar solicitudes.
         </div>
       )}
@@ -81,7 +81,7 @@ export default function TablaSolicitudes({ initialData, editable = true }: Props
             {rows.map(sol => (
               <tr key={sol.id} className="tr-hover">
                 <td className="td">
-                  <span className="code font-bold" style={{ color: '#2E333A' }}>{sol.numero}</span>
+                  <span className="code font-bold" style={{ color: 'rgb(var(--tx-h2E333A))' }}>{sol.numero}</span>
                 </td>
                 <td className="td text-sm text-slate-600">{fechaCorta(sol.fecha)}</td>
                 <td className="td text-sm text-brand-n500">

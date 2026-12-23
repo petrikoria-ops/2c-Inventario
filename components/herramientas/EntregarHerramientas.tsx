@@ -116,7 +116,7 @@ export default function EntregarHerramientas({ trabajadores: initialTrabajadores
     <div className="p-5 w-full max-w-3xl">
       {/* Encabezado */}
       <div className="flex items-center gap-3 mb-5 flex-wrap">
-        <Wrench size={20} style={{ color: '#2E333A' }} />
+        <Wrench size={20} style={{ color: 'rgb(var(--tx-h2E333A))' }} />
         <div>
           <h1 className="text-lg font-bold text-slate-800">Entrega de herramientas</h1>
           <p className="text-sm text-brand-n500">Genera comprobante y actualiza el responsable de cada herramienta</p>
@@ -228,7 +228,7 @@ export default function EntregarHerramientas({ trabajadores: initialTrabajadores
         </div>
       ) : (
         <div className="panel mb-4 py-12 text-center text-brand-n500">
-          <Wrench size={36} className="mx-auto mb-2" style={{ color: '#D8D8D8' }} />
+          <Wrench size={36} className="mx-auto mb-2" style={{ color: 'rgb(var(--tx-hD8D8D8))' }} />
           <p className="font-medium mb-1 text-brand-n500">Sin herramientas todavía</p>
           <p className="text-sm">Usa el buscador para agregar herramientas operativas</p>
         </div>

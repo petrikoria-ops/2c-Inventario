@@ -81,7 +81,7 @@ export default function ChatAgente() {
             <div className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
                 style={{ background: '#F0C000' }}>
-                <Bot size={16} style={{ color: '#2E333A' }} />
+                <Bot size={16} style={{ color: 'rgb(var(--tx-h2E333A))' }} />
               </div>
               <div className="bg-white rounded-xl rounded-tl-none px-4 py-3 shadow-sm border border-slate-100 max-w-lg">
                 <p className="text-sm font-semibold text-slate-800 mb-1">Hola, soy tu asistente de inventario</p>
@@ -119,7 +119,7 @@ export default function ChatAgente() {
             {m.rol === 'agente' && (
               <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5"
                 style={{ background: '#F0C000' }}>
-                <Bot size={14} style={{ color: '#2E333A' }} />
+                <Bot size={14} style={{ color: 'rgb(var(--tx-h2E333A))' }} />
               </div>
             )}
 
@@ -158,7 +158,7 @@ export default function ChatAgente() {
                         <tr key={ri} style={{ backgroundColor: ri % 2 === 0 ? '#FFFFFF' : '#FAFBFC' }}>
                           {m.columnas!.map(col => (
                             <td key={col} className="px-3 py-2 border-b border-slate-100 align-middle whitespace-nowrap"
-                              style={{ color: '#181818', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              style={{ color: 'rgb(var(--tx-h181818))', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                               {String(row[col] ?? '—')}
                             </td>
                           ))}
@@ -178,7 +178,7 @@ export default function ChatAgente() {
             {m.rol === 'usuario' && (
               <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5"
                 style={{ background: '#E2E4E7' }}>
-                <User size={14} style={{ color: '#2E333A' }} />
+                <User size={14} style={{ color: 'rgb(var(--tx-h2E333A))' }} />
               </div>
             )}
           </div>
@@ -189,7 +189,7 @@ export default function ChatAgente() {
           <div className="flex gap-3">
             <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
               style={{ background: '#F0C000' }}>
-              <Bot size={14} style={{ color: '#2E333A' }} />
+              <Bot size={14} style={{ color: 'rgb(var(--tx-h2E333A))' }} />
             </div>
             <div className="bg-white border border-slate-100 rounded-xl rounded-tl-none px-4 py-3 shadow-sm">
               <Loader2 size={14} className="animate-spin" style={{ color: '#F0C000' }} />

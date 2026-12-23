@@ -34,7 +34,7 @@ export default function AnexoSatTableroPublico({ token, entry, previewUrlInicial
         </button>
       </div>
 
-      <div className="p-4 grid grid-cols-2 md:grid-cols-3 gap-3 border-b" style={{ borderColor: '#EDEFF2' }}>
+      <div className="p-4 grid grid-cols-2 md:grid-cols-3 gap-3 border-b" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
         <div>
           <label className="label">Tablero N°</label>
           <input className="input text-sm" defaultValue={entry.numero_tablero ?? ''}
@@ -79,7 +79,7 @@ export default function AnexoSatTableroPublico({ token, entry, previewUrlInicial
 
         if (cat.categoria === 'puntos_especificos' && !itemsCategoria.length) {
           return (
-            <div key={cat.categoria} className="border-t px-4 py-3" style={{ borderColor: '#EDEFF2' }}>
+            <div key={cat.categoria} className="border-t px-4 py-3" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
               <p className="text-xs font-semibold uppercase tracking-wide mb-1" style={{ color: 'var(--n-500)' }}>{cat.titulo}</p>
               <p className="text-xs" style={{ color: 'var(--n-500)' }}>Elige un tipo de tablero arriba para ver sus puntos específicos.</p>
             </div>
@@ -87,11 +87,11 @@ export default function AnexoSatTableroPublico({ token, entry, previewUrlInicial
         }
 
         return (
-          <div key={cat.categoria} className="border-t" style={{ borderColor: '#EDEFF2' }}>
+          <div key={cat.categoria} className="border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
             <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--n-500)' }}>
               {cat.titulo}
             </p>
-            <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+            <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
               {itemsCategoria.map(item => (
                 <div key={item.id} className="flex items-center gap-3 px-4 py-2.5">
                   <span className="flex-1 text-sm text-slate-700">{item.texto}</span>
@@ -105,7 +105,7 @@ export default function AnexoSatTableroPublico({ token, entry, previewUrlInicial
       })}
 
       {/* Registro fotográfico — el único ítem que sigue consolidado */}
-      <div className="border-t px-4 py-2.5 flex items-center gap-3" style={{ borderColor: '#EDEFF2' }}>
+      <div className="border-t px-4 py-2.5 flex items-center gap-3" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
         <span className="flex-1 text-sm text-slate-700">{ITEM_REGISTRO_FOTOGRAFICO_SAT}</span>
         <PillsPublico value={entry.resultado_registro_fotografico ?? null} opciones={['pasa', 'no_pasa', 'na']}
           onChange={r => onPatch({ resultado_registro_fotografico: r })} />

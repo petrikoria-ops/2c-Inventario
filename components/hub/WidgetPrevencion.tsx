@@ -32,7 +32,7 @@ export default async function WidgetPrevencion() {
         {!herramientas?.length ? (
           <div className="p-6 text-center text-sm text-brand-n500">No hay herramientas en reparación ni extraviadas.</div>
         ) : (
-          <div className="divide-y" style={{ borderColor: '#ECEEF1' }}>
+          <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hECEEF1))' }}>
             {herramientas.map(h => (
               <div key={h.id} className="p-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -54,7 +54,7 @@ export default async function WidgetPrevencion() {
           </Link>
         </div>
 
-        <div className="p-3 flex flex-wrap gap-2 border-b" style={{ borderColor: '#ECEEF1' }}>
+        <div className="p-3 flex flex-wrap gap-2 border-b" style={{ borderColor: 'rgb(var(--bd-hECEEF1))' }}>
           <span className="badge badge-yellow text-[11px]">{enProgreso} en progreso</span>
           {conteoPorNivel.filter(c => c.count > 0).map(c => (
             <span key={c.nivel} className="inline-flex items-center gap-1">
@@ -70,7 +70,7 @@ export default async function WidgetPrevencion() {
             <Link href="/prevencion-riesgos/nueva" className="block mt-2 text-brand-n500 hover:underline">Crear la primera →</Link>
           </div>
         ) : (
-          <div className="divide-y" style={{ borderColor: '#ECEEF1' }}>
+          <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hECEEF1))' }}>
             {inspecciones.map(i => (
               <Link key={i.id} href={`/prevencion-riesgos/${i.id}`} className="p-3 flex items-center justify-between gap-3 hover:bg-slate-50">
                 <div className="min-w-0">

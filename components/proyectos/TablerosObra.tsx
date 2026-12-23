@@ -60,7 +60,7 @@ export default function TablerosObra({ proyectoId, initialData, editable = true 
       </div>
 
       {editable && showForm && (
-        <div className="p-4 border-b grid grid-cols-1 sm:grid-cols-[1fr,140px,auto] gap-3 items-end" style={{ borderColor: '#EDEFF2' }}>
+        <div className="p-4 border-b grid grid-cols-1 sm:grid-cols-[1fr,140px,auto] gap-3 items-end" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
           <div>
             <label className="label" htmlFor="tablero-nombre">Nombre</label>
             <input id="tablero-nombre" className="input w-full" placeholder="Tablero TG-01 Galpón Norte"
@@ -86,7 +86,7 @@ export default function TablerosObra({ proyectoId, initialData, editable = true 
       {tableros.length === 0 ? (
         <div className="p-6 text-center text-sm text-brand-n500">Esta obra todavía no tiene tableros registrados.</div>
       ) : (
-        <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+        <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
           {tableros.map(t => (
             <Link key={t.id} href={`/tableros/${t.id}`}
               className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 transition-colors">

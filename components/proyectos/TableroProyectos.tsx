@@ -84,7 +84,7 @@ function TarjetaObra({
   }
 
   return (
-    <div className="rounded-lg border bg-white transition hover:shadow-sm" style={{ borderColor: '#EDEFF2' }}>
+    <div className="rounded-lg border bg-white transition hover:shadow-sm" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
       <Link href={`/proyectos/${p.id}`} className="block p-2.5 group">
         <div className="flex items-center justify-between gap-2 mb-1">
           <span className="code text-[11px]">{p.ot}</span>

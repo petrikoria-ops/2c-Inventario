@@ -51,7 +51,7 @@ export default function TablaSolicitudesAjuste({ initialData, puedeAprobar = fal
   if (rows.length === 0) {
     return (
       <div className="panel py-16 text-center">
-        <ClipboardList size={36} className="mx-auto mb-3" style={{ color: '#D8D8D8' }} />
+        <ClipboardList size={36} className="mx-auto mb-3" style={{ color: 'rgb(var(--tx-hD8D8D8))' }} />
         <p className="font-medium mb-1 text-brand-n500">No hay solicitudes de ajuste</p>
       </div>
     )
@@ -76,7 +76,7 @@ export default function TablaSolicitudesAjuste({ initialData, puedeAprobar = fal
           <tbody>
             {rows.map(s => (
               <tr key={s.id} className="tr-hover">
-                <td className="td"><span className="code font-bold" style={{ color: '#2E333A' }}>{s.numero}</span></td>
+                <td className="td"><span className="code font-bold" style={{ color: 'rgb(var(--tx-h2E333A))' }}>{s.numero}</span></td>
                 <td className="td text-sm text-slate-600">{fechaHora(s.creado_en)}</td>
                 <td className="td">
                   <span className="code text-xs">{s.codigo}</span>

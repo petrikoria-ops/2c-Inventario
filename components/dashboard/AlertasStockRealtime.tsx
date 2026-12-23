@@ -110,7 +110,7 @@ export default function AlertasStockRealtime({ initialAlertas }: { initialAlerta
         </table>
       </div>
       {alertas.length > MAX_VISIBLES && (
-        <div className="px-4 py-3 text-xs text-brand-n500 border-t" style={{ borderColor: '#eceef1' }}>
+        <div className="px-4 py-3 text-xs text-brand-n500 border-t" style={{ borderColor: 'rgb(var(--bd-hECEEF1))' }}>
           Mostrando los {MAX_VISIBLES} con menor stock de {alertas.length} en total — <Link href="/materiales?bajo_minimo=1" className="underline font-medium">ver todos →</Link>
         </div>
       )}

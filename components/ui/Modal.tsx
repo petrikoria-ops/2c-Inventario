@@ -40,8 +40,8 @@ export default function Modal({
                     animate-[modalIn_.2s_ease] ${wide ? 'max-w-3xl' : 'max-w-xl'}`}
       >
         {/* Header */}
-        <div className="flex items-center px-5 py-4 border-b" style={{ borderColor: '#E8EAED' }}>
-          <h3 className="font-semibold flex-1 text-[15px]" style={{ color: '#181818' }}>{title}</h3>
+        <div className="flex items-center px-5 py-4 border-b" style={{ borderColor: 'rgb(var(--bd-hE8EAED))' }}>
+          <h3 className="font-semibold flex-1 text-[15px]" style={{ color: 'rgb(var(--tx-h181818))' }}>{title}</h3>
           <button onClick={onClose}
             className="p-1.5 rounded transition-colors hover:bg-slate-100"
             style={{ color: 'var(--n-500)' }}
@@ -55,7 +55,7 @@ export default function Modal({
 
         {/* Footer */}
         {!hideFooter && (
-          <div className="flex justify-end gap-2 px-5 py-3 border-t" style={{ borderColor: '#E8EAED' }}>
+          <div className="flex justify-end gap-2 px-5 py-3 border-t" style={{ borderColor: 'rgb(var(--bd-hE8EAED))' }}>
             <button className="btn btn-ghost" onClick={onClose} disabled={saving}>Cancelar</button>
             {onSave && (
               <button className="btn btn-primary" onClick={onSave} disabled={saving}>

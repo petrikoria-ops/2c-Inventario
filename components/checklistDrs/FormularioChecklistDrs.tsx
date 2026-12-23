@@ -206,7 +206,7 @@ export default function FormularioChecklistDrs({ checklist, initialItems, editab
 
             {/* Registro fotográfico propio de la sección (ej. ubicación en plano de enchufes) */}
             {fotos.length > 0 && (
-              <div className="divide-y border-t" style={{ borderColor: '#EDEFF2' }}>
+              <div className="divide-y border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
                 {fotos.map(item => (
                   <div key={item.id} className="flex items-center gap-3 px-4 py-2.5">
                     <input type="checkbox" checked={item.foto_tomada} disabled={!editable}
@@ -224,7 +224,7 @@ export default function FormularioChecklistDrs({ checklist, initialItems, editab
             )}
 
             {seccion.permiteAgregar && editable && (
-              <div className="p-3 border-t" style={{ borderColor: '#EDEFF2' }}>
+              <div className="p-3 border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
                 <button type="button" className="btn btn-outline btn-sm" disabled={agregando === seccion.id}
                   onClick={() => agregarFila(seccion.id)}>
                   <Plus size={13} /> {agregando === seccion.id ? 'Agregando…' : 'Agregar punto'}
@@ -242,7 +242,7 @@ export default function FormularioChecklistDrs({ checklist, initialItems, editab
           <h2>{SECCION_IMAGENES.titulo}</h2>
           <span className="text-xs text-brand-n500 ml-auto">{fotosHechas}/{totalFotos}</span>
         </div>
-        <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+        <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
           {itemsImagenes.map(item => (
             <div key={item.id} className="flex items-center gap-3 px-4 py-2.5">
               <input type="checkbox" checked={item.foto_tomada} disabled={!editable}

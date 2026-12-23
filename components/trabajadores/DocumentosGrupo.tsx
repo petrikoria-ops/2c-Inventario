@@ -103,7 +103,7 @@ export default function DocumentosGrupo({ grupo, trabajadorId, proyectos, initia
       </div>
 
       {editable && showForm && (
-        <div className="p-4 border-b space-y-3" style={{ borderColor: '#EDEFF2' }}>
+        <div className="p-4 border-b space-y-3" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">Tipo de documento</label>

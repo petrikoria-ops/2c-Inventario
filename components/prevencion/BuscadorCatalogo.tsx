@@ -55,7 +55,7 @@ export default function BuscadorCatalogo({ checklistN, onElegir }: Props) {
   return (
     <div className="relative" ref={boxRef}>
       <div className="relative">
-        <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: '#BBBBBB' }} />
+        <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'rgb(var(--tx-hBBBBBB))' }} />
         <input
           className="input text-xs pl-7 pr-7 w-full"
           placeholder="Buscar en el catálogo de hallazgos estándar…"
@@ -65,13 +65,13 @@ export default function BuscadorCatalogo({ checklistN, onElegir }: Props) {
         />
         {q && (
           <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2" onClick={() => setQ('')} aria-label="Limpiar">
-            <X size={12} style={{ color: '#BBBBBB' }} />
+            <X size={12} style={{ color: 'rgb(var(--tx-hBBBBBB))' }} />
           </button>
         )}
       </div>
 
       {abierto && (
-        <div className="absolute z-20 mt-1 w-full max-h-64 overflow-y-auto rounded-lg border bg-white shadow-lg" style={{ borderColor: '#E2E4E7' }}>
+        <div className="absolute z-20 mt-1 w-full max-h-64 overflow-y-auto rounded-lg border bg-white shadow-lg" style={{ borderColor: 'rgb(var(--bd-hE2E4E7))' }}>
           {esSugerencia && lista.length > 0 && (
             <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wide text-brand-n500">Ya usado antes para este ítem</div>
           )}

@@ -50,7 +50,7 @@ export default function FotoUpload({ verificacionId, itemId, fotoUrl, disabled, 
 
       {preview ? (
         <div className="relative">
-          <img src={preview} alt="Evidencia fotográfica" className="w-12 h-12 rounded-md object-cover border" style={{ borderColor: '#E2E4E7' }} />
+          <img src={preview} alt="Evidencia fotográfica" className="w-12 h-12 rounded-md object-cover border" style={{ borderColor: 'rgb(var(--bd-hE2E4E7))' }} />
           {!disabled && (
             <button type="button" onClick={onRemoved}
               className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center"

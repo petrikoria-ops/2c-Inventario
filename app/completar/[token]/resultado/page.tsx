@@ -114,7 +114,7 @@ export default async function ResultadoPublicoPage({ params }: { params: { token
         <PrintButton />
       </div>
 
-      <div className="print-doc bg-white max-w-3xl mx-auto my-8 p-10 shadow-lg rounded-xl" style={{ border: '1px solid #E2E4E7' }}>
+      <div className="print-doc bg-white max-w-3xl mx-auto my-8 p-10 shadow-lg rounded-xl" style={{ border: '1px solid rgb(var(--bd-hE2E4E7))' }}>
         <div className="doc-portada" style={{ minHeight: '80vh' }}>
           <PortadaDocumento
             kicker={info.kicker}
@@ -138,7 +138,7 @@ export default async function ResultadoPublicoPage({ params }: { params: { token
           const nota = porBloque(b.id).find(i => i.tipo === 'nota')
           return (
             <div key={b.id} className="doc-bloque mb-7">
-              <p className="doc-bloque-titulo font-bold text-sm mb-2" style={{ color: '#2E333A' }}>{b.id}: {b.titulo}</p>
+              <p className="doc-bloque-titulo font-bold text-sm mb-2" style={{ color: 'rgb(var(--tx-h2E333A))' }}>{b.id}: {b.titulo}</p>
               {verif.length > 0 && (
                 <table className="w-full mb-2" style={{ borderCollapse: 'collapse' }}>
                   <thead><tr><th className="doc-th">Verificación</th><th className="doc-th doc-th-r" style={{ width: 90 }}>Resultado</th></tr></thead>
@@ -153,8 +153,8 @@ export default async function ResultadoPublicoPage({ params }: { params: { token
                 </table>
               )}
               {nota?.notas && (
-                <div className="text-xs p-2 rounded" style={{ background: '#F5F6F7', color: '#4A5260', border: '1px solid #E2E4E7' }}>
-                  <strong style={{ color: '#2E333A' }}>Notas: </strong>{nota.notas}
+                <div className="text-xs p-2 rounded" style={{ background: 'rgb(var(--bg-hF5F6F7))', color: 'rgb(var(--tx-h4A5260))', border: '1px solid rgb(var(--bd-hE2E4E7))' }}>
+                  <strong style={{ color: 'rgb(var(--tx-h2E333A))' }}>Notas: </strong>{nota.notas}
                 </div>
               )}
             </div>
@@ -166,7 +166,7 @@ export default async function ResultadoPublicoPage({ params }: { params: { token
           if (!filas.length) return null
           return (
             <div key={seccion.id} className="doc-bloque mb-7">
-              <p className="doc-bloque-titulo font-bold text-sm mb-2" style={{ color: '#2E333A' }}>{seccion.titulo}</p>
+              <p className="doc-bloque-titulo font-bold text-sm mb-2" style={{ color: 'rgb(var(--tx-h2E333A))' }}>{seccion.titulo}</p>
               <table className="w-full mb-2" style={{ borderCollapse: 'collapse' }}>
                 <thead>
                   <tr>
@@ -198,7 +198,7 @@ export default async function ResultadoPublicoPage({ params }: { params: { token
           if (!filas.length) return null
           return (
             <div key={categoria} className="doc-bloque mb-7">
-              <p className="doc-bloque-titulo font-bold text-sm mb-2" style={{ color: '#2E333A' }}>{categoria}</p>
+              <p className="doc-bloque-titulo font-bold text-sm mb-2" style={{ color: 'rgb(var(--tx-h2E333A))' }}>{categoria}</p>
               <table className="w-full mb-2" style={{ borderCollapse: 'collapse' }}>
                 <thead><tr><th className="doc-th">Ítem</th><th className="doc-th doc-th-r" style={{ width: 90 }}>Resultado</th></tr></thead>
                 <tbody>
@@ -219,7 +219,7 @@ export default async function ResultadoPublicoPage({ params }: { params: { token
 
         {modulo === 'pruebas_alimentadores' && alimentadores.map(alimentador => (
           <div key={alimentador.id} className="doc-bloque mb-7">
-            <p className="doc-bloque-titulo font-bold text-sm mb-2" style={{ color: '#2E333A' }}>{alimentador.nombre || 'Alimentador'}</p>
+            <p className="doc-bloque-titulo font-bold text-sm mb-2" style={{ color: 'rgb(var(--tx-h2E333A))' }}>{alimentador.nombre || 'Alimentador'}</p>
             <table className="w-full mb-2" style={{ borderCollapse: 'collapse' }}>
               <thead><tr><th className="doc-th">Medición</th><th className="doc-th doc-th-r" style={{ width: 120 }}>Valor</th></tr></thead>
               <tbody>
@@ -244,7 +244,7 @@ export default async function ResultadoPublicoPage({ params }: { params: { token
           if (!fotos.length) return null
           return (
             <div className="doc-bloque mb-7">
-              <p className="doc-bloque-titulo font-bold text-sm mb-2" style={{ color: '#2E333A' }}>Registro fotográfico</p>
+              <p className="doc-bloque-titulo font-bold text-sm mb-2" style={{ color: 'rgb(var(--tx-h2E333A))' }}>Registro fotográfico</p>
               <table className="w-full mb-2" style={{ borderCollapse: 'collapse' }}>
                 <thead><tr><th className="doc-th">Foto</th><th className="doc-th" style={{ width: 90 }}>Imagen</th></tr></thead>
                 <tbody>
@@ -267,7 +267,7 @@ export default async function ResultadoPublicoPage({ params }: { params: { token
 
         {modulo === 'verificacion_ric' && alimentadoresVinculados.length > 0 && (
           <div className="doc-bloque mb-7">
-            <p className="doc-bloque-titulo font-bold text-sm mb-2" style={{ color: '#2E333A' }}>Informe de Medición N°1 — Alimentadores</p>
+            <p className="doc-bloque-titulo font-bold text-sm mb-2" style={{ color: 'rgb(var(--tx-h2E333A))' }}>Informe de Medición N°1 — Alimentadores</p>
             {alimentadoresVinculados.map(prueba => (
               <div key={prueba.id} className="mb-4">
                 {alimentadoresVinculados.length > 1 && (
@@ -275,7 +275,7 @@ export default async function ResultadoPublicoPage({ params }: { params: { token
                 )}
                 {prueba.alimentadores.map((alimentador: Record<string, any>, ai: number) => (
                   <div key={alimentador.id} style={{ marginBottom: 16 }}>
-                    <p className="text-xs font-semibold mb-1" style={{ color: '#2E333A' }}>
+                    <p className="text-xs font-semibold mb-1" style={{ color: 'rgb(var(--tx-h2E333A))' }}>
                       {ai + 1}. {alimentador.nombre}
                       {alimentador.proteccion_aguas_arriba && ` · ${alimentador.proteccion_aguas_arriba}`}
                       {alimentador.largo && ` · ${alimentador.largo}`}
@@ -306,7 +306,7 @@ export default async function ResultadoPublicoPage({ params }: { params: { token
 
         {modulo === 'verificacion_ric' && tableros.length > 0 && (
           <div className="doc-bloque mb-7">
-            <p className="doc-bloque-titulo font-bold text-sm mb-2" style={{ color: '#2E333A' }}>Anexo Opcional — Checklist SAT por tablero</p>
+            <p className="doc-bloque-titulo font-bold text-sm mb-2" style={{ color: 'rgb(var(--tx-h2E333A))' }}>Anexo Opcional — Checklist SAT por tablero</p>
             {tableros.map(t => (
               <div key={t.id} className="mb-4">
                 <table className="w-full mb-2" style={{ borderCollapse: 'collapse' }}>
@@ -359,8 +359,8 @@ export default async function ResultadoPublicoPage({ params }: { params: { token
                   <img src={urls[t.foto_url]} alt={`Foto de ${t.nombre}`} style={{ width: 100, height: 100, objectFit: 'cover', borderRadius: 4, marginBottom: 6 }} />
                 )}
                 {t.notas && (
-                  <div className="text-xs p-2 rounded" style={{ background: '#F5F6F7', color: '#4A5260', border: '1px solid #E2E4E7' }}>
-                    <strong style={{ color: '#2E333A' }}>Notas: </strong>{t.notas}
+                  <div className="text-xs p-2 rounded" style={{ background: 'rgb(var(--bg-hF5F6F7))', color: 'rgb(var(--tx-h4A5260))', border: '1px solid rgb(var(--bd-hE2E4E7))' }}>
+                    <strong style={{ color: 'rgb(var(--tx-h2E333A))' }}>Notas: </strong>{t.notas}
                   </div>
                 )}
               </div>
@@ -370,24 +370,24 @@ export default async function ResultadoPublicoPage({ params }: { params: { token
 
         {/* Cierre + firma(s) */}
         <div className="doc-cierre">
-          <p className="font-bold text-sm mb-4" style={{ color: '#2E333A' }}>Cierre</p>
+          <p className="font-bold text-sm mb-4" style={{ color: 'rgb(var(--tx-h2E333A))' }}>Cierre</p>
           {modulo === 'prevencion_riesgos' ? (
             <>
               {cabecera.observaciones_generales && (
-                <div className="mb-4 p-3 rounded-lg text-sm" style={{ background: '#F5F6F7', color: '#4A5260', border: '1px solid #E2E4E7' }}>
+                <div className="mb-4 p-3 rounded-lg text-sm" style={{ background: 'rgb(var(--bg-hF5F6F7))', color: 'rgb(var(--tx-h4A5260))', border: '1px solid rgb(var(--bd-hE2E4E7))' }}>
                   {cabecera.observaciones_generales}
                 </div>
               )}
               <div className="grid grid-cols-2 gap-6 text-sm mb-4">
                 <div>
-                  <p><strong style={{ color: '#2E333A' }}>Prevencionista:</strong> {cabecera.firma_prevencionista ?? '—'}</p>
+                  <p><strong style={{ color: 'rgb(var(--tx-h2E333A))' }}>Prevencionista:</strong> {cabecera.firma_prevencionista ?? '—'}</p>
                   {cabecera.firma_prevencionista_imagen_url && urls[cabecera.firma_prevencionista_imagen_url] && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={urls[cabecera.firma_prevencionista_imagen_url]} alt="Firma" style={{ height: 60, marginTop: 8 }} />
                   )}
                 </div>
                 <div>
-                  <p><strong style={{ color: '#2E333A' }}>Encargado:</strong> {cabecera.firma_encargado ?? '—'}</p>
+                  <p><strong style={{ color: 'rgb(var(--tx-h2E333A))' }}>Encargado:</strong> {cabecera.firma_encargado ?? '—'}</p>
                   {cabecera.firma_encargado_imagen_url && urls[cabecera.firma_encargado_imagen_url] && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={urls[cabecera.firma_encargado_imagen_url]} alt="Firma" style={{ height: 60, marginTop: 8 }} />
@@ -398,14 +398,14 @@ export default async function ResultadoPublicoPage({ params }: { params: { token
           ) : (
             <>
               {(cabecera.observaciones || cabecera.observaciones_generales) && (
-                <div className="mb-4 p-3 rounded-lg text-sm" style={{ background: '#F5F6F7', color: '#4A5260', border: '1px solid #E2E4E7' }}>
+                <div className="mb-4 p-3 rounded-lg text-sm" style={{ background: 'rgb(var(--bg-hF5F6F7))', color: 'rgb(var(--tx-h4A5260))', border: '1px solid rgb(var(--bd-hE2E4E7))' }}>
                   {cabecera.observaciones ?? cabecera.observaciones_generales}
                 </div>
               )}
               <div className="grid grid-cols-1 gap-1 text-sm mb-4">
-                <p><strong style={{ color: '#2E333A' }}>Nombre:</strong> {cabecera.firma_nombre ?? '—'}</p>
-                <p><strong style={{ color: '#2E333A' }}>RUT:</strong> {cabecera.firma_rut ?? '—'}</p>
-                <p><strong style={{ color: '#2E333A' }}>Cargo:</strong> {cabecera.firma_cargo ?? '—'}</p>
+                <p><strong style={{ color: 'rgb(var(--tx-h2E333A))' }}>Nombre:</strong> {cabecera.firma_nombre ?? '—'}</p>
+                <p><strong style={{ color: 'rgb(var(--tx-h2E333A))' }}>RUT:</strong> {cabecera.firma_rut ?? '—'}</p>
+                <p><strong style={{ color: 'rgb(var(--tx-h2E333A))' }}>Cargo:</strong> {cabecera.firma_cargo ?? '—'}</p>
               </div>
               {cabecera.firma_imagen_url && urls[cabecera.firma_imagen_url] && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -414,7 +414,7 @@ export default async function ResultadoPublicoPage({ params }: { params: { token
             </>
           )}
 
-          <div className="mt-8 pt-4 flex items-center justify-between text-[10px]" style={{ borderTop: '1px solid #E2E4E7', color: '#C0C4CC' }}>
+          <div className="mt-8 pt-4 flex items-center justify-between text-[10px]" style={{ borderTop: '1px solid rgb(var(--bd-hE2E4E7))', color: 'rgb(var(--tx-hC0C4CC))' }}>
             <span>2C Montajes y Proyectos Eléctricos</span>
             <span>{cabecera.numero}</span>
             <span>{new Date(fecha).toLocaleDateString('es-CL')}</span>

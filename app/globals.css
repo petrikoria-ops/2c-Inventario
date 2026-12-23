@@ -62,9 +62,9 @@
 
 @layer base {
   body {
-    background-color: #F5F6F7;
+    background-color: rgb(var(--bg-brand-bg));
     background-image: radial-gradient(circle at top left, rgba(240,192,0,.05), transparent 32%);
-    color: #181818;
+    color: rgb(var(--tx-brand-black));
     /* Base 16px (= --fs-base). Antes 0.875rem/14px, muy chico para terreno
        (celular al sol, lectura rápida). El texto secundario sigue en text-xs,
        así la jerarquía 16/12 se mantiene. Ver AUDITORIA.md Ola 3. */
@@ -114,23 +114,23 @@
   /* ── Panels ──────────────────────────────────── */
   .panel {
     @apply bg-white rounded-2xl overflow-hidden mb-5 transition-shadow duration-200;
-    border: 1px solid #E8EAED;
+    border: 1px solid rgb(var(--bd-hE8EAED));
     box-shadow: var(--shadow-sm);
   }
   /* Panel sin overflow-hidden — para paneles con dropdowns absolutos */
   .panel-search {
     @apply bg-white rounded-2xl mb-5;
-    border: 1px solid #E8EAED;
+    border: 1px solid rgb(var(--bd-hE8EAED));
     box-shadow: var(--shadow-sm);
   }
   .panel-header {
     @apply flex items-center gap-2 px-4 py-3.5 border-b;
-    background-color: #FAFBFC;
-    border-color: #EDEFF2;
+    background-color: rgb(var(--bg-hFAFBFC));
+    border-color: rgb(var(--bd-hEDEFF2));
   }
   .panel-header h2 {
     @apply text-[13px] font-semibold flex-1;
-    color: #181818;
+    color: rgb(var(--tx-h181818));
   }
 
   /* ── Tables ──────────────────────────────────── */
@@ -141,21 +141,21 @@
   }
   .td {
     @apply px-3 py-2.5 border-b align-middle;
-    border-color: #ECEEF1;
-    color: #181818;
+    border-color: rgb(var(--bd-hECEEF1));
+    color: rgb(var(--tx-h181818));
   }
   .td-r {
     @apply px-3 py-2.5 border-b text-right tabular-nums align-middle;
-    border-color: #ECEEF1;
+    border-color: rgb(var(--bd-hECEEF1));
   }
   .tr-hover { @apply transition-colors; }
-  .tr-hover:hover { background-color: #F8F9FB; }
+  .tr-hover:hover { background-color: rgb(var(--bg-hF8F9FB)); }
 
   /* ── Code chips ──────────────────────────────── */
   .code {
     @apply font-mono text-[12px] font-semibold px-1.5 py-0.5 rounded;
-    color: #2E333A;
-    background-color: #F1F2F4;
+    color: rgb(var(--tx-h2E333A));
+    background-color: rgb(var(--bg-hF1F2F4));
   }
 
   /* ── Badges ──────────────────────────────────── */
@@ -208,12 +208,12 @@
   /* Outline carbon */
   .btn-outline {
     @apply bg-transparent;
-    border: 1px solid #D8DBDF;
-    color: #2E333A;
+    border: 1px solid rgb(var(--bd-hD8DBDF));
+    color: rgb(var(--tx-h2E333A));
   }
   .btn-outline:hover {
-    border-color: #2E333A;
-    background-color: #FAFAFA;
+    border-color: rgb(var(--bd-h2E333A));
+    background-color: rgb(var(--bg-hFAFAFA));
   }
 
   /* Ghost — links y cancelar */
@@ -222,8 +222,8 @@
     color: var(--n-500);
   }
   .btn-ghost:hover {
-    background-color: #ECEEF1;
-    color: #181818;
+    background-color: rgb(var(--bg-hECEEF1));
+    color: rgb(var(--tx-h181818));
   }
 
   .btn-sm   { @apply px-2.5 py-1 text-xs; }
@@ -237,15 +237,15 @@
     color: var(--n-500);
   }
   .btn-icon:hover {
-    background-color: #ECEEF1;
-    color: #2E333A;
+    background-color: rgb(var(--bg-hECEEF1));
+    color: rgb(var(--tx-h2E333A));
   }
 
   /* Menú "⋯" de acciones de fila (components/ui/RowActions.tsx). Se renderiza
      en un portal con position:fixed; el z-index lo pone sobre la tabla. */
   .row-actions-menu {
     @apply rounded-xl bg-white py-1 shadow-lg;
-    border: 1px solid #E8EAED;
+    border: 1px solid rgb(var(--bd-hE8EAED));
     max-height: 70vh;
     overflow-y: auto;
     z-index: 60;
@@ -254,7 +254,7 @@
     @apply flex items-center gap-2.5 w-full px-3 text-[13px] text-slate-700 transition-colors;
     min-height: 40px;
   }
-  .row-actions-item:hover { background-color: #F4F6F8; color: #181818; }
+  .row-actions-item:hover { background-color: rgb(var(--bg-hF4F6F8)); color: rgb(var(--tx-h181818)); }
   .row-actions-item.is-danger { color: #DC2626; }
   .row-actions-item.is-danger:hover { background-color: #FEF2F2; }
 
@@ -265,12 +265,12 @@
   }
   .input {
     @apply w-full px-2.5 py-1.5 rounded-md text-base transition-colors duration-150 bg-white;
-    border: 1px solid #D8D8D8;
-    color: #181818;
+    border: 1px solid rgb(var(--bd-hD8D8D8));
+    color: rgb(var(--tx-h181818));
     /* text-base (16px), antes 13px — evita el auto-zoom de iOS Safari al
        enfocar un campo con fuente menor a 16px. Ver AUDITORIA.md #6. */
   }
-  .input::placeholder { color: #BBBBBB; }
+  .input::placeholder { color: rgb(var(--tx-hBBBBBB)); }
   .input:focus {
     outline: none;
     border-color: #F0C000;
@@ -282,15 +282,15 @@
   /* ── Filter bar ──────────────────────────────── */
   .filters {
     @apply flex flex-wrap gap-2 px-4 py-3 border-b;
-    background-color: #FAFBFC;
-    border-color: #E8EAED;
+    background-color: rgb(var(--bg-hFAFBFC));
+    border-color: rgb(var(--bd-hE8EAED));
   }
   .filters .input { @apply w-auto; }
 
   /* ── Stat cards ──────────────────────────────── */
   .stat-card {
     @apply bg-white rounded-2xl p-4 flex items-center gap-3 transition-all duration-200;
-    border: 1px solid #E8EAED;
+    border: 1px solid rgb(var(--bd-hE8EAED));
     box-shadow: var(--shadow-sm);
   }
   .stat-card:hover {
@@ -314,12 +314,12 @@
   /* ── Pagination ──────────────────────────────── */
   .pag-btn {
     @apply px-3 py-1 rounded-md text-xs transition-colors;
-    border: 1px solid #D8D8D8;
+    border: 1px solid rgb(var(--bd-hD8D8D8));
     color: var(--n-500);
   }
   .pag-btn:hover:not(:disabled) {
-    border-color: #2E333A;
-    color: #2E333A;
+    border-color: rgb(var(--bd-h2E333A));
+    color: rgb(var(--tx-h2E333A));
   }
   .pag-btn:disabled { @apply opacity-40 cursor-default; }
 
@@ -355,13 +355,13 @@
   .accion-card {
     @apply relative flex flex-col gap-3 p-4 rounded-2xl bg-white overflow-hidden
            transition-all duration-300 ease-out;
-    border: 1px solid #E8EAED;
+    border: 1px solid rgb(var(--bd-hE8EAED));
     box-shadow: var(--shadow-sm);
   }
   .accion-card:hover {
     transform: translateY(-4px);
     box-shadow: var(--shadow-lg);
-    border-color: #D8DBDF;
+    border-color: rgb(var(--bd-hD8DBDF));
   }
   /* Barra de acento que crece al pasar el cursor */
   .accion-card::before {
@@ -379,19 +379,19 @@
   .tool-card {
     @apply relative flex items-center gap-3 p-3 rounded-xl bg-white overflow-hidden
            transition-all duration-200 ease-out;
-    border: 1px solid #E8EAED;
+    border: 1px solid rgb(var(--bd-hE8EAED));
     box-shadow: var(--shadow-sm);
   }
   .tool-card:hover {
     transform: translateY(-2px);
     box-shadow: var(--shadow-md);
-    border-color: #D8DBDF;
+    border-color: rgb(var(--bd-hD8DBDF));
   }
 
   /* Píldora de sección — encabezados con acento de departamento */
   .seccion-label {
     @apply inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest mb-3;
-    color: #6B7280;
+    color: rgb(var(--tx-h6B7280));
   }
   .seccion-label .dot {
     width: 6px; height: 6px; border-radius: 9999px;

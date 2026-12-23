@@ -23,7 +23,7 @@ export default async function TrabajadoresPage() {
   return (
     <div className="p-5 w-full">
       <div className="mb-5">
-        <h1 className="text-xl font-bold" style={{ color: '#2E333A' }}>Trabajadores</h1>
+        <h1 className="text-xl font-bold" style={{ color: 'rgb(var(--tx-h2E333A))' }}>Trabajadores</h1>
         <p className="text-sm text-brand-n500">Registro de personal para asignación de herramientas</p>
       </div>
       <TablaTrabjadores initialData={data ?? []} editable={editable} />

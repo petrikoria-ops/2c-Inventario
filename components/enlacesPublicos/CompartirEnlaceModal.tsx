@@ -115,7 +115,7 @@ export default function CompartirEnlaceModal({ modulo, registroId, numero, label
               : 'Genera un link en blanco para que alguien fuera de la app (sin cuenta) cree una verificación nueva desde cero — obra, datos generales, checklist y firma. Queda registrada en la app apenas la envía.'}
           </p>
 
-          <div className="flex flex-col md:flex-row gap-2 md:items-end p-3 rounded-lg" style={{ background: '#F5F6F7' }}>
+          <div className="flex flex-col md:flex-row gap-2 md:items-end p-3 rounded-lg" style={{ background: 'rgb(var(--bg-hF5F6F7))' }}>
             <div className="flex-1">
               <label className="label" htmlFor="enlace-descripcion">Para (opcional)</label>
               <input id="enlace-descripcion" className="input" placeholder="Ej: Juan Pérez, DRS"
@@ -138,7 +138,7 @@ export default function CompartirEnlaceModal({ modulo, registroId, numero, label
                 {registroId ? 'Todavía no se ha compartido esta verificación.' : 'Todavía no se ha generado ningún enlace en blanco.'}
               </p>
             )}
-            <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+            <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
               {enlaces.map(enlace => {
                 const est = estadoEnlace(enlace)
                 return (

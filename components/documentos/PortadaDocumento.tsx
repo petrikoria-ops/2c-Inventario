@@ -31,8 +31,8 @@ export default function PortadaDocumento({ kicker, numero, fecha, titulo, subtit
       <div style={{ height: 2, backgroundColor: '#2E333A', marginBottom: 28 }} />
 
       <div className="text-center mb-6">
-        <h1 className="text-3xl font-bold" style={{ color: '#2E333A' }}>{titulo}</h1>
-        <p className="text-base mt-1" style={{ color: '#4A5260' }}>{subtitulo}</p>
+        <h1 className="text-3xl font-bold" style={{ color: 'rgb(var(--tx-h2E333A))' }}>{titulo}</h1>
+        <p className="text-base mt-1" style={{ color: 'rgb(var(--tx-h4A5260))' }}>{subtitulo}</p>
         <p className="text-xs mt-2 font-semibold" style={{ color: '#F0C000' }}>
           {numero} · {fecha}
         </p>
@@ -41,11 +41,11 @@ export default function PortadaDocumento({ kicker, numero, fecha, titulo, subtit
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4 p-5 rounded-xl text-sm" style={{ background: '#F5F6F7', border: '1px solid #E2E4E7' }}>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 p-5 rounded-xl text-sm" style={{ background: 'rgb(var(--bg-hF5F6F7))', border: '1px solid rgb(var(--bd-hE2E4E7))' }}>
         {campos.map((c, i) => (
           <div key={i}>
             <p className="text-[10px] uppercase tracking-wide font-semibold mb-1" style={{ color: 'var(--n-500)' }}>{c.label}</p>
-            <p className="font-semibold" style={{ color: '#181818' }}>{c.value ?? '—'}</p>
+            <p className="font-semibold" style={{ color: 'rgb(var(--tx-h181818))' }}>{c.value ?? '—'}</p>
           </div>
         ))}
       </div>

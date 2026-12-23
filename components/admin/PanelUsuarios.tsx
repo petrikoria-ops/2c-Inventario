@@ -123,7 +123,7 @@ export default function PanelUsuarios({ initialData, miId, miNivel }: { initialD
         <ClaveTemporalAviso email={claveEmitida.email} clave={claveEmitida.clave} onCerrar={() => setClaveEmitida(null)} />
       )}
       <div className="panel-header"><h2>Usuarios</h2><span className="badge badge-gray">{usuarios.length}</span></div>
-      <div className="divide-y" style={{ borderColor: '#ECEEF1' }}>
+      <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hECEEF1))' }}>
         {usuarios.map(u => (
           <div key={u.id} className={`p-3 ${!u.activo ? 'opacity-50' : ''}`}>
             <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -165,7 +165,7 @@ export default function PanelUsuarios({ initialData, miId, miNivel }: { initialD
             </div>
 
             {editando === u.id && (
-              <div className="mt-3 p-3 rounded-lg grid grid-cols-1 sm:grid-cols-3 gap-3" style={{ background: '#FAFBFC', border: '1px solid #E8EAED' }}>
+              <div className="mt-3 p-3 rounded-lg grid grid-cols-1 sm:grid-cols-3 gap-3" style={{ background: 'rgb(var(--bg-hFAFBFC))', border: '1px solid rgb(var(--bd-hE8EAED))' }}>
                 <div>
                   <label className="label" htmlFor={`depto-${u.id}`}>Departamento</label>
                   <select id={`depto-${u.id}`} className="select" value={form.departamento}
@@ -195,7 +195,7 @@ export default function PanelUsuarios({ initialData, miId, miNivel }: { initialD
                   </select>
                   {u.id === miId && <p className="text-xs text-brand-n500 mt-1">No puedes cambiar tu propio nivel.</p>}
                 </div>
-                <div className="sm:col-span-3 pt-2 border-t" style={{ borderColor: '#E8EAED' }}>
+                <div className="sm:col-span-3 pt-2 border-t" style={{ borderColor: 'rgb(var(--bd-hE8EAED))' }}>
                   <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
                     <input type="checkbox" checked={form.puede_enviar_mensajes}
                       onChange={e => setForm(f => ({ ...f, puede_enviar_mensajes: e.target.checked }))} />
@@ -206,7 +206,7 @@ export default function PanelUsuarios({ initialData, miId, miNivel }: { initialD
                   </p>
                 </div>
                 {requiereLicenciaSec && (
-                  <div className="sm:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t" style={{ borderColor: '#E8EAED' }}>
+                  <div className="sm:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t" style={{ borderColor: 'rgb(var(--bd-hE8EAED))' }}>
                     <div className="sm:col-span-3 text-xs font-medium text-brand-n500">Licencia SEC</div>
                     <div>
                       <label className="label" htmlFor={`sec-numero-${u.id}`}>N° de licencia</label>

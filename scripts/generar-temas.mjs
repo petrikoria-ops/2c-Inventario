@@ -6,13 +6,19 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PALETA_CLARA, ROLES } from '../lib/temas/paleta.ts';
 import { OSCURO } from '../lib/temas/estilos.ts';
+import { HEX_OSCURO, hexACanales } from '../lib/temas/hex.ts';
 
 const SALIDA = fileURLToPath(new URL('../app/temas.css', import.meta.url));
 
 export function generarCss() {
   const linea = (rol, clave, valor) => `  --${rol}-${clave}: ${valor};`;
-  const claro = ROLES.flatMap((rol) => Object.entries(PALETA_CLARA).map(([k, v]) => linea(rol, k, v)));
-  const oscuro = ROLES.flatMap((rol) => Object.entries(OSCURO[rol]).map(([k, v]) => linea(rol, k, v)));
+  const claroPaleta = ROLES.flatMap((rol) => Object.entries(PALETA_CLARA).map(([k, v]) => linea(rol, k, v)));
+  // Colores hex antes escritos a mano (lib/temas/hex.ts): en Clásico valen su propio hex.
+  const claroHex = ROLES.flatMap((rol) => Object.keys(HEX_OSCURO[rol]).map((h) => linea(rol, `h${h}`, hexACanales(h))));
+  const claro = [...claroPaleta, ...claroHex];
+  const oscuroPaleta = ROLES.flatMap((rol) => Object.entries(OSCURO[rol]).map(([k, v]) => linea(rol, k, v)));
+  const oscuroHex = ROLES.flatMap((rol) => Object.entries(HEX_OSCURO[rol]).map(([h, v]) => linea(rol, `h${h}`, v)));
+  const oscuro = [...oscuroPaleta, ...oscuroHex];
   const claves = new Set(Object.keys(PALETA_CLARA));
   for (const rol of ROLES) for (const k of Object.keys(OSCURO[rol])) if (!claves.has(k)) throw new Error(`OSCURO.${rol}: «${k}» no existe en la paleta base`);
 
@@ -28,6 +34,21 @@ ${claro.join('\n')}
 html[data-tema='oscuro'] {
   color-scheme: dark;
 ${oscuro.join('\n')}
+}
+
+/* Lo que SIEMPRE se ve claro, aunque el tema sea oscuro: documentos para imprimir (/imprimir → .print-doc),
+   cualquier bloque marcado con .tema-fijo-claro, y la impresión del navegador. */
+html[data-tema='oscuro'] .print-doc,
+html[data-tema='oscuro'] .tema-fijo-claro {
+  color-scheme: light;
+${claro.join('\n')}
+}
+
+@media print {
+  html[data-tema='oscuro'] {
+    color-scheme: light;
+${claro.map((l) => '  ' + l).join('\n')}
+  }
 }
 `;
 }

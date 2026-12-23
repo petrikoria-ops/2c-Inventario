@@ -54,8 +54,8 @@ export default function Inbox({ miId, directorio, mensajesIniciales }: Props) {
       <div className="panel overflow-hidden" style={{ height: '75vh' }}>
         <div className="flex h-full">
           {/* Lista de conversaciones */}
-          <div className={`w-full sm:w-72 flex-shrink-0 border-r flex-col ${contactoActivo ? 'hidden sm:flex' : 'flex'}`} style={{ borderColor: '#EDEFF2' }}>
-            <div className="p-3 border-b flex-shrink-0" style={{ borderColor: '#EDEFF2' }}>
+          <div className={`w-full sm:w-72 flex-shrink-0 border-r flex-col ${contactoActivo ? 'hidden sm:flex' : 'flex'}`} style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
+            <div className="p-3 border-b flex-shrink-0" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
               <div className="relative">
                 <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-brand-n500" />
                 <input className="input pl-7 text-xs" placeholder={puedeEnviarMensajes ? 'Buscar persona…' : 'Buscar en tus mensajes…'} value={busqueda}
@@ -66,7 +66,7 @@ export default function Inbox({ miId, directorio, mensajesIniciales }: Props) {
               {conversaciones.map(c => (
                 <button key={c.persona.id}
                   className={`w-full text-left flex items-center gap-2.5 px-3 py-2.5 border-b hover:bg-slate-50 transition-colors ${seleccionado === c.persona.id ? 'bg-slate-100' : ''}`}
-                  style={{ borderColor: '#EDEFF2' }}
+                  style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}
                   onClick={() => setSeleccionado(c.persona.id)}
                 >
                   {puedeVerConectados && (
@@ -112,7 +112,7 @@ export default function Inbox({ miId, directorio, mensajesIniciales }: Props) {
             {contactoActivo ? (
               <>
                 <button className="sm:hidden flex items-center gap-1.5 px-3 py-2 text-xs text-brand-n500 border-b flex-shrink-0"
-                  style={{ borderColor: '#EDEFF2' }} onClick={() => setSeleccionado(null)}>
+                  style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }} onClick={() => setSeleccionado(null)}>
                   <ArrowLeft size={13} /> Conversaciones
                 </button>
                 <HiloConversacion contacto={contactoActivo} miId={miId} />

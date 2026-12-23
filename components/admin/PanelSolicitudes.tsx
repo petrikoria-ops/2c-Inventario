@@ -67,7 +67,7 @@ export default function PanelSolicitudes({ initialData }: { initialData: Solicit
       {pendientes.length === 0 ? (
         <div className="p-6 text-center text-sm text-brand-n500">No hay solicitudes pendientes.</div>
       ) : (
-        <div className="divide-y" style={{ borderColor: '#ECEEF1' }}>
+        <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hECEEF1))' }}>
           {pendientes.map(s => (
             <div key={s.id} className="p-4">
               <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -81,7 +81,7 @@ export default function PanelSolicitudes({ initialData }: { initialData: Solicit
               </div>
 
               {abierta === s.id && (
-                <div className="mt-3 p-3 rounded-lg" style={{ background: '#FAFBFC', border: '1px solid #E8EAED' }}>
+                <div className="mt-3 p-3 rounded-lg" style={{ background: 'rgb(var(--bg-hFAFBFC))', border: '1px solid rgb(var(--bd-hE8EAED))' }}>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                     <div>
                       <label className="label" htmlFor={`nivel-${s.id}`}>Nivel de acceso a asignar</label>
@@ -125,8 +125,8 @@ export default function PanelSolicitudes({ initialData }: { initialData: Solicit
 
       {resueltas.length > 0 && (
         <>
-          <div className="panel-header" style={{ borderTop: '1px solid #ECEEF1' }}><h2>Historial</h2></div>
-          <div className="divide-y" style={{ borderColor: '#ECEEF1' }}>
+          <div className="panel-header" style={{ borderTop: '1px solid rgb(var(--bd-hECEEF1))' }}><h2>Historial</h2></div>
+          <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hECEEF1))' }}>
             {resueltas.map(s => (
               <div key={s.id} className="p-3 flex items-center justify-between text-sm">
                 <span>{s.nombre_completo} <span className="text-brand-n500">— {s.email}</span></span>

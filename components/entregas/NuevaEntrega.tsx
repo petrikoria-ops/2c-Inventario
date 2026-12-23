@@ -125,7 +125,7 @@ export default function NuevaEntrega() {
     <div className="p-5 w-full max-w-3xl">
       {/* Encabezado */}
       <div className="flex items-center gap-3 mb-5 flex-wrap">
-        <Handshake size={20} style={{ color: '#2E333A', flexShrink: 0 }} />
+        <Handshake size={20} style={{ color: 'rgb(var(--tx-h2E333A))', flexShrink: 0 }} />
         <div>
           <h1 className="text-lg font-bold text-slate-800">Entrega por mano</h1>
           <p className="text-sm text-brand-n500">Genera comprobante, descuenta stock y registra el movimiento</p>
@@ -259,7 +259,7 @@ export default function NuevaEntrega() {
         </div>
       ) : (
         <div className="panel mb-4 py-12 text-center text-brand-n500">
-          <Package size={36} className="mx-auto mb-2" style={{ color: '#D8D8D8' }} />
+          <Package size={36} className="mx-auto mb-2" style={{ color: 'rgb(var(--tx-hD8D8D8))' }} />
           <p className="font-medium mb-1 text-brand-n500">Sin materiales todavía</p>
           <p className="text-sm">Usa el buscador para agregar materiales a entregar</p>
         </div>

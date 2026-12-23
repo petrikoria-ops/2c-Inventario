@@ -31,8 +31,8 @@ export default function TrabajadorDetalle({ trabajador, proyectos, grupos, cuent
       </Link>
 
       <div className="flex items-center gap-2.5 mb-5">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-white border" style={{ borderColor: '#E8EAED' }}>
-          <User size={18} style={{ color: '#2E333A' }} />
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-white border" style={{ borderColor: 'rgb(var(--bd-hE8EAED))' }}>
+          <User size={18} style={{ color: 'rgb(var(--tx-h2E333A))' }} />
         </div>
         <div>
           <h1 className="text-lg font-bold text-slate-800 leading-tight">{trabajador.nombre}</h1>

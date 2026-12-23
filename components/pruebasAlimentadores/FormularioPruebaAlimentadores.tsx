@@ -192,7 +192,7 @@ export default function FormularioPruebaAlimentadores({ prueba, initialAlimentad
                 </button>
               )}
             </div>
-            <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-3 border-b" style={{ borderColor: '#EDEFF2' }}>
+            <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-3 border-b" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
               <div>
                 <label className="label">Nombre del alimentador</label>
                 <input className="input" disabled={!editable} placeholder="Ej: Alimentador TG-1 → TS-3"
@@ -212,7 +212,7 @@ export default function FormularioPruebaAlimentadores({ prueba, initialAlimentad
                   onChange={e => patchAlimentadorCampo(alimentador.id, 'largo', e.target.value)} />
               </div>
             </div>
-            <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+            <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
               {items.map(item => (
                 <div key={item.id} className="flex flex-col md:flex-row md:items-center gap-2 px-4 py-3">
                   <span className="flex-1 text-sm text-slate-700">{item.texto}</span>

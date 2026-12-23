@@ -94,7 +94,7 @@ export default function InformeTerreno({ slug, obraNombre, initialData }: { slug
           <Link
             href="/checklists-terreno"
             className="w-9 h-9 rounded-xl flex items-center justify-center bg-white border hover:border-slate-300 transition-colors flex-shrink-0"
-            style={{ borderColor: '#E8EAED' }}
+            style={{ borderColor: 'rgb(var(--bd-hE8EAED))' }}
           >
             <ChevronLeft size={18} className="text-brand-n500" />
           </Link>
@@ -107,7 +107,7 @@ export default function InformeTerreno({ slug, obraNombre, initialData }: { slug
           onClick={actualizar}
           disabled={cargando}
           className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-white border text-sm font-medium text-slate-700 hover:border-slate-300 disabled:opacity-50 transition-colors"
-          style={{ borderColor: '#E8EAED' }}
+          style={{ borderColor: 'rgb(var(--bd-hE8EAED))' }}
         >
           <RefreshCw size={15} className={cargando ? 'animate-spin' : ''} />
           {cargando ? 'Actualizando…' : 'Actualizar fotos'}
@@ -141,7 +141,7 @@ export default function InformeTerreno({ slug, obraNombre, initialData }: { slug
       ) : (
         <div className="space-y-2">
           {Array.from(porSeccion.entries()).map(([sec, items]) => (
-            <details key={sec} className="rounded-xl bg-white border overflow-hidden" style={{ borderColor: '#E8EAED' }}>
+            <details key={sec} className="rounded-xl bg-white border overflow-hidden" style={{ borderColor: 'rgb(var(--bd-hE8EAED))' }}>
               <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-slate-800 flex items-center justify-between gap-2">
                 <span>{sec}</span>
                 <span className="text-xs font-normal text-brand-n500 flex-shrink-0">
@@ -160,7 +160,7 @@ export default function InformeTerreno({ slug, obraNombre, initialData }: { slug
                           target="_blank"
                           rel="noreferrer"
                           className="group relative aspect-square rounded-lg overflow-hidden bg-slate-100 border block"
-                          style={{ borderColor: '#E8EAED' }}
+                          style={{ borderColor: 'rgb(var(--bd-hE8EAED))' }}
                           title={`${f.autor || '—'}${f.slot ? ' · ' + f.slot : ''} · ${fechaHora(f.subida)}`}
                         >
                           {f.mini || f.url ? (
@@ -192,7 +192,7 @@ function TarjetaChecklist({ e }: { e: EstadoChecklist }) {
   const hechos = items.filter(it => it.na || it.fotos > 0).length
   const pct = total ? Math.round((hechos / total) * 100) : 0
   return (
-    <div className="p-4 rounded-xl bg-white border" style={{ borderColor: '#E8EAED' }}>
+    <div className="p-4 rounded-xl bg-white border" style={{ borderColor: 'rgb(var(--bd-hE8EAED))' }}>
       <div className="flex items-center justify-between mb-1 gap-2">
         <p className="text-sm font-semibold text-slate-800 truncate">{e.autor || e.dispositivo}</p>
         <span className="text-[10px] uppercase font-bold tracking-wide text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded flex-shrink-0">Checklist</span>
@@ -213,7 +213,7 @@ function TarjetaRuta({ e }: { e: EstadoRuta }) {
   const pctOk = total ? (ok / total) * 100 : 0
   const pctObs = total ? (obs / total) * 100 : 0
   return (
-    <div className="p-4 rounded-xl bg-white border" style={{ borderColor: '#E8EAED' }}>
+    <div className="p-4 rounded-xl bg-white border" style={{ borderColor: 'rgb(var(--bd-hE8EAED))' }}>
       <div className="flex items-center justify-between mb-1 gap-2">
         <p className="text-sm font-semibold text-slate-800 truncate">{e.autor || e.dispositivo}</p>
         <span className="text-[10px] uppercase font-bold tracking-wide text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded flex-shrink-0">Ruta</span>

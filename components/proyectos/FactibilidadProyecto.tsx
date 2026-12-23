@@ -302,7 +302,7 @@ export default function FactibilidadProyecto({
         </div>
 
         {!editable && (
-          <div className="px-4 py-2.5 text-xs border-b" style={{ background: '#F3F4F6', borderColor: '#E8EAED', color: '#6B7280' }}>
+          <div className="px-4 py-2.5 text-xs border-b" style={{ background: 'rgb(var(--bg-hF3F4F6))', borderColor: 'rgb(var(--bd-hE8EAED))', color: 'rgb(var(--tx-h6B7280))' }}>
             Tu perfil tiene acceso de solo lectura a Proyectos — puedes evaluar factibilidad pero no editar el BOM.
           </div>
         )}
@@ -459,7 +459,7 @@ export default function FactibilidadProyecto({
           </div>
         ) : (
           <div className="py-10 text-center text-brand-n500 px-4">
-            <ClipboardList size={36} className="mx-auto mb-2" style={{ color: '#D8D8D8' }} />
+            <ClipboardList size={36} className="mx-auto mb-2" style={{ color: 'rgb(var(--tx-hD8D8D8))' }} />
             <p className="font-medium text-brand-n500 mb-1">BOM vacío</p>
             <p className="text-sm">Busca materiales del inventario, agrégalos manualmente, o importa desde Excel</p>
           </div>

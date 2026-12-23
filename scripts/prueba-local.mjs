@@ -425,6 +425,27 @@ console.log('\nTemas — Clásico idéntico a hoy y contraste');
       ok(c >= min, `contraste ${tema}: text-${tx} sobre bg-${bg} = ${c.toFixed(2)}:1 (mín. ${min})`);
     }
   }
+
+  // ── T-2: colores hex migrados a variables ─────────────────────────────────────────────────────
+  const { HEX_OSCURO, hexACanales } = await import('../lib/temas/hex.ts');
+  const { readdirSync, statSync } = await import('node:fs');
+  const css = readFileSync('app/temas.css', 'utf8');
+  const raiz = css.slice(0, css.indexOf("html[data-tema='oscuro']"));
+  const usados = new Set();
+  const recorrer = (d) => { for (const n of readdirSync(d)) {
+    if (['node_modules', '.next', '.git', 'public'].includes(n)) continue;
+    const p = d + '/' + n; const st = statSync(p);
+    if (st.isDirectory()) recorrer(p);
+    else if (/\.(tsx?|css)$/.test(n) && n !== 'temas.css') for (const m of readFileSync(p, 'utf8').matchAll(/var\(--(tx|bd|bg)-h([0-9A-Fa-f]{6})\)/g)) usados.add(`${m[1]}|${m[2]}`);
+  } };
+  for (const d of ['app', 'components', 'lib']) recorrer(d);
+  const sinDefinir = [...usados].filter((u) => { const [r, h] = u.split('|'); return !raiz.includes(`--${r}-h${h}: ${hexACanales(h)};`) || !(h in HEX_OSCURO[r]); });
+  ok(usados.size > 0 && sinDefinir.length === 0, `los ${usados.size} colores hex migrados tienen valor claro (= su hex original) y oscuro${sinDefinir.length ? ' — faltan: ' + sinDefinir.join(', ') : ''}`);
+  ok(/html\[data-tema='oscuro'\] \.print-doc/.test(css) && /@media print/.test(css), 'los documentos .print-doc y la impresión siguen claros aunque el tema sea oscuro');
+  for (const [rol, h, bg] of [['tx', '2E333A', 'FFFFFF'], ['tx', '6B7280', 'FFFFFF'], ['tx', '9AA3AE', 'FFFFFF']]) {
+    const c = contraste(HEX_OSCURO[rol][h], HEX_OSCURO.bg[bg]);
+    ok(c >= (h === '9AA3AE' ? 3 : 4.5), `contraste oscuro: texto #${h} sobre fondo #${bg} = ${c.toFixed(2)}:1`);
+  }
 }
 
 cerrar();

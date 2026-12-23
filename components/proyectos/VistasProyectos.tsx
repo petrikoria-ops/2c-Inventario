@@ -156,7 +156,7 @@ export default function VistasProyectos({ initialData, editable = true }: { init
           </div>
 
           <div className="relative">
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: '#BBBBBB' }} />
+            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'rgb(var(--tx-hBBBBBB))' }} />
             <input className="input w-52 pl-8" placeholder="OT, nombre, cliente…" value={q} onChange={e => setQ(e.target.value)} />
           </div>
 

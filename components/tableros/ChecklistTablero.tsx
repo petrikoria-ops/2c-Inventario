@@ -83,8 +83,8 @@ export default function ChecklistTablero({ tableroId, initialChecklist, editable
       {SECTIONS.map(sec => {
         const secDone = sec.items.filter((_, i) => checks[`${sec.id}_${i}`]).length
         return (
-          <div key={sec.id} className="border-t" style={{ borderColor: '#EDEFF2' }}>
-            <div className="px-4 py-2.5 flex items-center gap-2" style={{ background: '#FAFBFC' }}>
+          <div key={sec.id} className="border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
+            <div className="px-4 py-2.5 flex items-center gap-2" style={{ background: 'rgb(var(--bg-hFAFBFC))' }}>
               <span className="text-xs font-bold text-slate-700">{sec.title}</span>
               <span className="badge badge-blue text-xs ml-auto">{secDone}/{sec.items.length}</span>
             </div>
@@ -107,7 +107,7 @@ export default function ChecklistTablero({ tableroId, initialChecklist, editable
         )
       })}
 
-      <div className="p-4 border-t" style={{ borderColor: '#EDEFF2' }}>
+      <div className="p-4 border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
         <label className="label" htmlFor="chk-obs">Observaciones generales</label>
         <textarea id="chk-obs" className="textarea w-full" rows={3} disabled={!editable}
           placeholder="Notas, pendientes, condiciones especiales…"

@@ -30,7 +30,7 @@ export default async function WidgetTaller() {
         {conMantencion.length === 0 ? (
           <div className="p-6 text-center text-sm text-brand-n500">No hay mantenciones programadas todavía.</div>
         ) : (
-          <div className="divide-y" style={{ borderColor: '#ECEEF1' }}>
+          <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hECEEF1))' }}>
             {conMantencion.map(h => (
               <div key={h.id} className="p-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -55,7 +55,7 @@ export default async function WidgetTaller() {
         {!proyectos?.length ? (
           <div className="p-6 text-center text-sm text-brand-n500">No hay obras en proceso.</div>
         ) : (
-          <div className="divide-y" style={{ borderColor: '#ECEEF1' }}>
+          <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hECEEF1))' }}>
             {proyectos.map(p => (
               <div key={p.id} className="p-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">

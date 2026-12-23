@@ -206,7 +206,7 @@ export default function ImportarSolicitudExcel() {
             </>
           ) : (
             <>
-              <Upload size={32} style={{ color: '#BBBBBB' }} />
+              <Upload size={32} style={{ color: 'rgb(var(--tx-hBBBBBB))' }} />
               <p className="text-sm font-medium text-slate-600">Arrastra el archivo aquí o haz clic para elegirlo</p>
               <p className="text-xs text-brand-n500">.xlsx / .xls</p>
             </>

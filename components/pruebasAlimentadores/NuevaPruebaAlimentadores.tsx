@@ -157,7 +157,7 @@ export default function NuevaPruebaAlimentadores({ proyectos, proyectoIdInicial,
 
           <div className="space-y-3">
             {alimentadores.map((a, i) => (
-              <div key={i} className="grid grid-cols-1 md:grid-cols-[1fr_1fr_120px_auto] gap-2 items-end p-3 rounded-lg" style={{ background: '#F5F6F7', border: '1px solid #E2E4E7' }}>
+              <div key={i} className="grid grid-cols-1 md:grid-cols-[1fr_1fr_120px_auto] gap-2 items-end p-3 rounded-lg" style={{ background: 'rgb(var(--bg-hF5F6F7))', border: '1px solid rgb(var(--bd-hE2E4E7))' }}>
                 <div>
                   <label className="label">Nombre del alimentador {i + 1} *</label>
                   <input className="input" placeholder="Ej: Alimentador TG-1 → TS-3"

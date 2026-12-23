@@ -83,7 +83,7 @@ export default function NuevaTareaModal({ abierto, onClose, destinatarioInicial 
   return (
     <div className="fixed inset-0 z-[500] flex items-center justify-center p-4 bg-black/40" onClick={onClose}>
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-md" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: '#EDEFF2' }}>
+        <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
           <h2 className="text-sm font-bold text-slate-800">Nueva tarea</h2>
           <button onClick={onClose} className="p-1 rounded hover:bg-slate-100 transition-colors" aria-label="Cerrar">
             <X size={16} />
@@ -141,7 +141,7 @@ export default function NuevaTareaModal({ abierto, onClose, destinatarioInicial 
             </p>
           </div>
         </div>
-        <div className="flex justify-end gap-2 p-4 border-t" style={{ borderColor: '#EDEFF2' }}>
+        <div className="flex justify-end gap-2 p-4 border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
           <button className="btn btn-ghost btn-sm" onClick={onClose}>Cancelar</button>
           <button className="btn btn-primary btn-sm" onClick={crear} disabled={guardando}>
             {guardando ? 'Asignando…' : 'Asignar tarea'}

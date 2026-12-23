@@ -29,7 +29,7 @@ export default async function WidgetDirectiva() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="stat-card">
           <div className="stat-icon flex items-center justify-center bg-slate-100">
-            <Package size={18} style={{ color: '#475569' }} />
+            <Package size={18} style={{ color: 'rgb(var(--tx-h475569))' }} />
           </div>
           <div>
             <div className="text-xl font-bold text-slate-800 leading-tight">{num(matActivos ?? 0, 0)}</div>

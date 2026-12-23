@@ -57,7 +57,7 @@ export default function ResumenObra({
       </div>
 
       {proyecto.notas && (
-        <div className="mt-4 pt-3 border-t" style={{ borderColor: '#EDEFF2' }}>
+        <div className="mt-4 pt-3 border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
           <span className="text-[11px] font-semibold uppercase tracking-wide text-brand-n500 block mb-1">Notas</span>
           <p className="text-sm text-slate-600 whitespace-pre-wrap">{proyecto.notas}</p>
         </div>

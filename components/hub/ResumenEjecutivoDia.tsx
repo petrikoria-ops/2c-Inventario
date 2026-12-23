@@ -67,7 +67,7 @@ export default async function ResumenEjecutivoDia({ perfil, acento, materiales }
           {indicadores.map(ind => (
             <div key={ind.key} className="stat-card">
               <div className="stat-icon flex items-center justify-center bg-slate-100">
-                <ind.Icon size={17} style={{ color: '#475569' }} />
+                <ind.Icon size={17} style={{ color: 'rgb(var(--tx-h475569))' }} />
               </div>
               <div>
                 <div className="text-xl font-bold text-slate-800 leading-tight">{ind.value}</div>

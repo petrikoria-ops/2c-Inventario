@@ -82,7 +82,7 @@ export default async function MisTareas({ perfilId }: { perfilId: string | undef
             )
           })}
         </ul>
-        <Link href="/itinerario" className="flex items-center justify-center gap-1.5 px-4 py-2.5 text-[12px] font-semibold text-brand-n500 hover:text-slate-800 border-t transition-colors" style={{ borderColor: '#EDEFF2' }}>
+        <Link href="/itinerario" className="flex items-center justify-center gap-1.5 px-4 py-2.5 text-[12px] font-semibold text-brand-n500 hover:text-slate-800 border-t transition-colors" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
           Ver todo mi itinerario <ArrowRight size={13} />
         </Link>
       </div>

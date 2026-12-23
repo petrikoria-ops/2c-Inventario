@@ -159,7 +159,7 @@ export default function FormularioInspeccionPrevencion({ inspeccion, initialItem
         <div className="panel-header"><h2>Resumen de hallazgos</h2></div>
         <div className="p-4 flex flex-wrap gap-3">
           {conteoNiveles.map(n => (
-            <div key={n.codigo} className="flex items-center gap-2 px-3 py-2 rounded-lg border" style={{ borderColor: '#E2E4E7' }}>
+            <div key={n.codigo} className="flex items-center gap-2 px-3 py-2 rounded-lg border" style={{ borderColor: 'rgb(var(--bd-hE2E4E7))' }}>
               <BadgeNivel nivel={n.codigo} />
               <span className="text-sm font-semibold text-slate-700">{n.count}</span>
               <span className="text-xs text-brand-n500">· {n.plazo}</span>
@@ -176,7 +176,7 @@ export default function FormularioInspeccionPrevencion({ inspeccion, initialItem
         return (
           <div key={categoria} className="panel">
             <div className="panel-header"><h2>{categoria}</h2></div>
-            <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+            <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
               {itemsCategoria.map(item => (
                 <div key={item.id} className="px-4 py-3">
                   <div className="flex items-center gap-3">
@@ -255,7 +255,7 @@ export default function FormularioInspeccionPrevencion({ inspeccion, initialItem
           )}
         </div>
         {mostrarNuevo && (
-          <div className="p-4 border-b space-y-2" style={{ borderColor: '#EDEFF2' }}>
+          <div className="p-4 border-b space-y-2" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
             <input className="input text-sm" placeholder="Diagnóstico del hallazgo (ej. detectado en foto, sin pregunta de checklist asociada)"
               value={nuevoHallazgo.item} onChange={e => setNuevoHallazgo(p => ({ ...p, item: e.target.value }))} />
             <div className="grid grid-cols-2 gap-2">
@@ -271,7 +271,7 @@ export default function FormularioInspeccionPrevencion({ inspeccion, initialItem
             <button className="btn btn-primary btn-sm" onClick={agregarHallazgo}>Guardar hallazgo</button>
           </div>
         )}
-        <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+        <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
           {itemsAdicionales.map(item => (
             <div key={item.id} className="px-4 py-3 flex items-center gap-3">
               <BadgeNivel nivel={item.nivel} />

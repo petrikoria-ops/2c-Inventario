@@ -207,7 +207,7 @@ export default function NuevoPedido({ proyectos: initialProyectos = [] }: { proy
         </div>
       ) : (
         <div className="panel mb-4 py-12 text-center text-brand-n500">
-          <PackageOpen size={36} className="mx-auto mb-2" style={{ color: '#D8D8D8' }} />
+          <PackageOpen size={36} className="mx-auto mb-2" style={{ color: 'rgb(var(--tx-hD8D8D8))' }} />
           <p className="font-medium mb-1 text-brand-n500">Sin ítems todavía</p>
           <p className="text-sm">Usa el buscador de arriba</p>
         </div>

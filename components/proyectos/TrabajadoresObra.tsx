@@ -75,14 +75,14 @@ export default function TrabajadoresObra({ proyectoId, initialData, editable = t
       </div>
 
       {editable && (
-        <div className="p-4 border-b" style={{ borderColor: '#EDEFF2' }} ref={searchRef}>
+        <div className="p-4 border-b" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }} ref={searchRef}>
           <div className="relative">
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: '#BBBBBB' }} />
+            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'rgb(var(--tx-hBBBBBB))' }} />
             <input className="input pl-8" placeholder="Buscar trabajador por nombre o RUT…"
               value={query} onChange={e => setQuery(e.target.value)}
               onFocus={() => query.length >= 2 && setShowDrop(true)} />
             {showDrop && (
-              <div className="absolute z-20 mt-1 w-full bg-white rounded-lg shadow-lg border max-h-64 overflow-y-auto" style={{ borderColor: '#E8EAED' }}>
+              <div className="absolute z-20 mt-1 w-full bg-white rounded-lg shadow-lg border max-h-64 overflow-y-auto" style={{ borderColor: 'rgb(var(--bd-hE8EAED))' }}>
                 {loadingSearch && <div className="px-3 py-2 text-xs text-brand-n500">Buscando…</div>}
                 {!loadingSearch && sugerencias.length === 0 && (
                   <div className="px-3 py-2 text-xs text-brand-n500">Sin resultados</div>

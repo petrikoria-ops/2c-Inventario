@@ -71,7 +71,7 @@ export default function ChecklistPage() {
         {/* ── Screen header ─────────────────────────────── */}
         <div className="no-print p-5 w-full">
           <div className="flex items-center gap-2 mb-5">
-            <CheckSquare size={18} style={{ color: '#2E333A' }} />
+            <CheckSquare size={18} style={{ color: 'rgb(var(--tx-h2E333A))' }} />
             <h1 className="text-lg font-bold text-slate-800">Checklist de tablero eléctrico</h1>
             <div className="ml-auto flex gap-2">
               <button onClick={resetAll} className="btn btn-ghost btn-sm">
@@ -171,7 +171,7 @@ export default function ChecklistPage() {
           {/* Company header */}
           <div className="company-header">
             <div>
-              <div style={{ fontSize: 14, fontWeight: 'bold', color: '#2E333A' }}>
+              <div style={{ fontSize: 14, fontWeight: 'bold', color: 'rgb(var(--tx-h2E333A))' }}>
                 2C MONTAJES Y PROYECTOS ELÉCTRICOS
               </div>
               <div className="doc-title">CHECKLIST DE ARMADO Y PRUEBAS DE TABLERO ELÉCTRICO</div>

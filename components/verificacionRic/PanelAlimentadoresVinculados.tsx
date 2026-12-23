@@ -64,10 +64,10 @@ export default function PanelAlimentadoresVinculados({ verificacionId, proyectoI
       </div>
       <div className="p-4 space-y-3">
         {vinculadas.length > 0 ? (
-          <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+          <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
             {vinculadas.map(p => (
               <div key={p.id} className="flex items-center gap-3 py-2">
-                <Link href={`/pruebas-alimentadores/${p.id}`} className="text-sm font-medium flex-1 hover:underline" style={{ color: '#2E333A' }}>
+                <Link href={`/pruebas-alimentadores/${p.id}`} className="text-sm font-medium flex-1 hover:underline" style={{ color: 'rgb(var(--tx-h2E333A))' }}>
                   {p.numero}
                 </Link>
                 <span className={`badge ${p.estado === 'completa' ? 'badge-green' : 'badge-yellow'}`}>

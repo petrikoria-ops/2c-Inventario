@@ -29,7 +29,7 @@ export default function PanelChatDeslizante({ miId }: { miId: string | null }) {
         className={`fixed top-0 right-0 h-screen w-full sm:w-96 bg-white z-[400] shadow-2xl flex flex-col
                     transition-transform duration-300 ease-out ${abierto ? 'translate-x-0' : 'translate-x-full'}`}
       >
-        <div className="flex justify-end p-2 border-b flex-shrink-0" style={{ borderColor: '#EDEFF2' }}>
+        <div className="flex justify-end p-2 border-b flex-shrink-0" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
           <button onClick={cerrarChat} className="p-1.5 rounded hover:bg-slate-100 transition-colors" aria-label="Cerrar chat">
             <X size={16} />
           </button>

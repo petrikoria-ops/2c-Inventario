@@ -118,7 +118,7 @@ export default function CalendarioProyectos({ items }: { items: Proyecto[] }) {
         {delMes.length === 0
           ? <p className="text-[13px] text-brand-n500 px-1 py-2">Sin entregas este mes.</p>
           : (
-            <ul className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+            <ul className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
               {delMes.map(p => (
                 <li key={p.id}>
                   <Link href={`/proyectos/${p.id}`} className="flex items-center gap-2.5 px-1 py-2 hover:bg-slate-50 rounded transition-colors">
@@ -148,7 +148,7 @@ export default function CalendarioProyectos({ items }: { items: Proyecto[] }) {
                 href={`/proyectos/${p.id}`}
                 title={p.nombre}
                 className="inline-flex items-center gap-1.5 text-[12px] rounded-full border px-2.5 py-1 hover:bg-slate-50 transition-colors max-w-[220px]"
-                style={{ borderColor: '#EDEFF2' }}
+                style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}
               >
                 <CalendarOff size={12} className="text-brand-n500 flex-shrink-0" />
                 <span className="truncate">{p.nombre}</span>

@@ -133,7 +133,7 @@ export default function FormularioVerificacionRic({ verificacion, initialItems, 
           </div>
 
           {b.id === 'A.0' && (
-            <div className="px-4 pt-4 text-xs text-brand-n500 space-y-3 border-b pb-4" style={{ borderColor: '#EDEFF2' }}>
+            <div className="px-4 pt-4 text-xs text-brand-n500 space-y-3 border-b pb-4" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[420px]">
                   <thead><tr><th className="text-left pb-1">Oficina Técnica prepara</th><th className="text-left pb-1">Obra / Terreno debe proporcionar</th></tr></thead>
@@ -150,7 +150,7 @@ export default function FormularioVerificacionRic({ verificacion, initialItems, 
 
           {/* Verificación (3 estados) */}
           {porBloque(b.id).filter(i => i.tipo === 'verificacion').length > 0 && (
-            <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+            <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
               {porBloque(b.id).filter(i => i.tipo === 'verificacion').map(item => (
                 <div key={item.id} className="flex items-center gap-3 px-4 py-2.5">
                   <span className="flex-1 text-sm text-slate-700">{item.texto}</span>
@@ -163,7 +163,7 @@ export default function FormularioVerificacionRic({ verificacion, initialItems, 
 
           {/* Registro fotográfico / confirmaciones */}
           {porBloque(b.id).filter(i => i.tipo === 'foto').length > 0 && (
-            <div className="divide-y border-t" style={{ borderColor: '#EDEFF2' }}>
+            <div className="divide-y border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
               {porBloque(b.id).filter(i => i.tipo === 'foto').map(item => (
                 <div key={item.id} className="flex items-center gap-3 px-4 py-2.5">
                   <input type="checkbox" checked={item.foto_tomada} disabled={!editable}
@@ -182,7 +182,7 @@ export default function FormularioVerificacionRic({ verificacion, initialItems, 
 
           {/* Notas del bloque */}
           {porBloque(b.id).filter(i => i.tipo === 'nota').map(item => (
-            <div key={item.id} className="p-4 border-t" style={{ borderColor: '#EDEFF2' }}>
+            <div key={item.id} className="p-4 border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
               <label className="label" htmlFor={`nota-${item.id}`}>
                 Notas / Observaciones {guardando === item.id && <span className="normal-case font-normal text-brand-n500">· guardando…</span>}
               </label>
@@ -198,7 +198,7 @@ export default function FormularioVerificacionRic({ verificacion, initialItems, 
       {cabecera.incluye_seccion_a && (
         <div className="panel">
           <div className="panel-header"><h2>Registro fotográfico general de la visita</h2></div>
-          <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+          <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
             {porBloque('CIERRE').map(item => (
               <div key={item.id} className="flex items-center gap-3 px-4 py-2.5">
                 <input type="checkbox" checked={item.foto_tomada} disabled={!editable}

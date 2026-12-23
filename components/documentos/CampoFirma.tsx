@@ -34,7 +34,7 @@ export default function CampoFirma({ bucket, path, firmaUrl, label = 'Firma', di
       {preview ? (
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={preview} alt={label} className="h-16 border rounded-md bg-white" style={{ borderColor: '#E2E4E7' }} />
+          <img src={preview} alt={label} className="h-16 border rounded-md bg-white" style={{ borderColor: 'rgb(var(--bd-hE2E4E7))' }} />
           {!disabled && (
             <button type="button" className="btn btn-outline btn-sm" onClick={() => setFirmando(true)}>
               <PenLine size={13} /> Rehacer firma

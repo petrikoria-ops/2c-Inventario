@@ -32,7 +32,7 @@ export function MovimientosTrend({ dias }: { dias: SerieDia[] }) {
       </div>
       <div className="overflow-x-auto">
         <div className="min-w-[460px]">
-          <div className="flex items-end gap-2 h-32 border-b" style={{ borderColor: '#ECEEF1' }}>
+          <div className="flex items-end gap-2 h-32 border-b" style={{ borderColor: 'rgb(var(--bd-hECEEF1))' }}>
             {dias.map(d => {
               const hE = Math.round((d.entradas / max) * 100)
               const hS = Math.round((d.salidas / max) * 100)
@@ -79,7 +79,7 @@ export function BarraCategorias({ categorias, total }: { categorias: CategoriaVa
         return (
           <div key={c.nombre} className="flex items-center gap-3" title={`${c.nombre}: ${clp(c.valor)} (${pct}% del total)`}>
             <div className="w-28 md:w-40 flex-shrink-0 text-xs font-medium text-slate-700 truncate">{c.nombre}</div>
-            <div className="flex-1 h-4 rounded-full overflow-hidden" style={{ background: '#F1F2F4' }}>
+            <div className="flex-1 h-4 rounded-full overflow-hidden" style={{ background: 'rgb(var(--bg-hF1F2F4))' }}>
               <div className="h-full rounded-full" style={{ width: `${widthPct}%`, background: c.color }} />
             </div>
             <div className="w-32 flex-shrink-0 text-right text-xs font-semibold text-slate-800 tabular-nums">
@@ -106,7 +106,7 @@ export function BarraProporcion({ segmentos }: { segmentos: Segmento[] }) {
 
   return (
     <div>
-      <div className="flex w-full h-6 rounded-full overflow-hidden" style={{ background: '#F1F2F4' }}>
+      <div className="flex w-full h-6 rounded-full overflow-hidden" style={{ background: 'rgb(var(--bg-hF1F2F4))' }}>
         {visibles.map((s, i) => (
           <div
             key={s.label}

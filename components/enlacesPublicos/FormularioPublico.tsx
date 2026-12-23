@@ -151,7 +151,7 @@ export default function FormularioPublico(props: Props) {
   const porSeccion = (id: string) => items.filter(i => i.seccion === id).sort((a, b) => a.orden - b.orden)
 
   return (
-    <div className="p-5 w-full max-w-3xl mx-auto pb-16" style={{ background: '#F5F6F7', minHeight: '100vh' }}>
+    <div className="p-5 w-full max-w-3xl mx-auto pb-16" style={{ background: 'rgb(var(--bg-hF5F6F7))', minHeight: '100vh' }}>
       <div className="mb-5">
         <h1 className="text-lg font-bold text-slate-800">{TITULOS[modulo]}</h1>
         <p className="text-sm text-brand-n500">
@@ -194,14 +194,14 @@ export default function FormularioPublico(props: Props) {
             <div key={b.id} className="panel">
               <div className="panel-header"><h2>{b.id}: {b.titulo}</h2></div>
               {porBloque(b.id).filter(i => i.tipo === 'verificacion').map(item => (
-                <div key={item.id} className="flex items-center gap-3 px-4 py-2.5 border-t" style={{ borderColor: '#EDEFF2' }}>
+                <div key={item.id} className="flex items-center gap-3 px-4 py-2.5 border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
                   <span className="flex-1 text-sm text-slate-700">{item.texto}</span>
                   <PillsPublico value={item.resultado} opciones={['pasa', 'no_pasa', 'na']}
                     onChange={r => patchItem(item.id, { resultado: r })} />
                 </div>
               ))}
               {porBloque(b.id).filter(i => i.tipo === 'foto').map(item => (
-                <div key={item.id} className="flex items-center gap-3 px-4 py-2.5 border-t" style={{ borderColor: '#EDEFF2' }}>
+                <div key={item.id} className="flex items-center gap-3 px-4 py-2.5 border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
                   <input type="checkbox" checked={item.foto_tomada}
                     onChange={e => patchItem(item.id, { foto_tomada: e.target.checked })} />
                   <span className="flex-1 text-sm text-slate-600">{item.texto}</span>
@@ -211,7 +211,7 @@ export default function FormularioPublico(props: Props) {
                 </div>
               ))}
               {porBloque(b.id).filter(i => i.tipo === 'nota').map(item => (
-                <div key={item.id} className="p-4 border-t" style={{ borderColor: '#EDEFF2' }}>
+                <div key={item.id} className="p-4 border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
                   <label className="label">Notas / Observaciones</label>
                   <textarea className="textarea" defaultValue={item.notas ?? ''}
                     onChange={e => patchItem(item.id, { notas: e.target.value })}
@@ -224,7 +224,7 @@ export default function FormularioPublico(props: Props) {
           <div className="panel">
             <div className="panel-header"><h2>Registro fotográfico general de la visita</h2></div>
             {porBloque('CIERRE').map(item => (
-              <div key={item.id} className="flex items-center gap-3 px-4 py-2.5 border-t" style={{ borderColor: '#EDEFF2' }}>
+              <div key={item.id} className="flex items-center gap-3 px-4 py-2.5 border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
                 <input type="checkbox" checked={item.foto_tomada}
                   onChange={e => patchItem(item.id, { foto_tomada: e.target.checked })} />
                 <span className="flex-1 text-sm text-slate-600">{item.texto}</span>
@@ -287,7 +287,7 @@ export default function FormularioPublico(props: Props) {
               <div key={seccion.id} className="panel">
                 <div className="panel-header"><h2>{seccion.titulo}</h2></div>
                 {filas.map(item => (
-                  <div key={item.id} className="flex flex-col md:flex-row md:items-center gap-2 px-4 py-2.5 border-t" style={{ borderColor: '#EDEFF2' }}>
+                  <div key={item.id} className="flex flex-col md:flex-row md:items-center gap-2 px-4 py-2.5 border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
                     <div className="flex-1">
                       <div className="text-sm text-slate-700">{item.etiqueta}</div>
                       {item.referencia && <div className="text-xs text-brand-n500">{item.referencia}</div>}
@@ -303,7 +303,7 @@ export default function FormularioPublico(props: Props) {
                   </div>
                 ))}
                 {fotos.map(item => (
-                  <div key={item.id} className="flex items-center gap-3 px-4 py-2.5 border-t" style={{ borderColor: '#EDEFF2' }}>
+                  <div key={item.id} className="flex items-center gap-3 px-4 py-2.5 border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
                     <input type="checkbox" checked={item.foto_tomada}
                       onChange={e => patchItem(item.id, { foto_tomada: e.target.checked })} />
                     <span className="flex-1 text-sm text-slate-600">{item.etiqueta}</span>
@@ -319,7 +319,7 @@ export default function FormularioPublico(props: Props) {
           <div className="panel">
             <div className="panel-header"><h2>{SECCION_IMAGENES.titulo}</h2></div>
             {porSeccion(SECCION_IMAGENES.id).map(item => (
-              <div key={item.id} className="flex items-center gap-3 px-4 py-2.5 border-t" style={{ borderColor: '#EDEFF2' }}>
+              <div key={item.id} className="flex items-center gap-3 px-4 py-2.5 border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
                 <input type="checkbox" checked={item.foto_tomada}
                   onChange={e => patchItem(item.id, { foto_tomada: e.target.checked })} />
                 <span className="flex-1 text-sm text-slate-600">{item.etiqueta}</span>
@@ -351,7 +351,7 @@ export default function FormularioPublico(props: Props) {
               <div key={categoria} className="panel">
                 <div className="panel-header"><h2>{categoria}</h2></div>
                 {itemsCategoria.map(item => (
-                  <div key={item.id} className="px-4 py-3 border-t" style={{ borderColor: '#EDEFF2' }}>
+                  <div key={item.id} className="px-4 py-3 border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
                     <div className="flex items-center gap-3">
                       <span className="flex-1 text-sm text-slate-700">{item.item}</span>
                       <PillsPublico value={item.resultado} opciones={['cumple', 'no_cumple', 'na']} labels={['Cumple', 'No cumple', 'N/A']}
@@ -412,12 +412,12 @@ export default function FormularioPublico(props: Props) {
               <div className="panel-header">
                 <h2>{alimentador.nombre || 'Alimentador'}</h2>
               </div>
-              <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-brand-n500 border-b" style={{ borderColor: '#EDEFF2' }}>
+              <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-brand-n500 border-b" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
                 {alimentador.proteccion_aguas_arriba && <div>Protección aguas arriba: {alimentador.proteccion_aguas_arriba}</div>}
                 {alimentador.largo && <div>Largo: {alimentador.largo}</div>}
               </div>
               {alimentador.items.map((item: Registro) => (
-                <div key={item.id} className="flex flex-col md:flex-row md:items-center gap-2 px-4 py-3 border-t" style={{ borderColor: '#EDEFF2' }}>
+                <div key={item.id} className="flex flex-col md:flex-row md:items-center gap-2 px-4 py-3 border-t" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
                   <span className="flex-1 text-sm text-slate-700">{item.texto}</span>
                   <input className="input text-sm md:w-40" placeholder="Valor medido"
                     value={item.valor ?? ''} onChange={e => patchAlimentadorItem(alimentador.id, item.id, { valor: e.target.value })} />

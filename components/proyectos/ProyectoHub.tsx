@@ -81,7 +81,7 @@ export default function ProyectoHub({
               Esta obra todavía no tiene ninguna verificación RIC registrada.
             </div>
           ) : (
-            <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+            <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
               {verificaciones.map(v => (
                 <Link key={v.id} href={`/verificacion-ric/${v.id}`}
                   className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 transition-colors">
@@ -113,7 +113,7 @@ export default function ProyectoHub({
               Esta obra todavía no tiene ningún checklist DRS registrado.
             </div>
           ) : (
-            <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+            <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
               {checklistsDrs.map(c => (
                 <Link key={c.id} href={`/checklist-drs/${c.id}`}
                   className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 transition-colors">

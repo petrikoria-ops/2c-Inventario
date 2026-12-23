@@ -74,7 +74,7 @@ export default function TablaTrabjadores({ initialData, editable = true }: { ini
           )}
         </div>
         {!editable && (
-          <div className="px-4 py-2.5 text-xs border-b" style={{ background: '#F3F4F6', borderColor: '#E8EAED', color: '#6B7280' }}>
+          <div className="px-4 py-2.5 text-xs border-b" style={{ background: 'rgb(var(--bg-hF3F4F6))', borderColor: 'rgb(var(--bd-hE8EAED))', color: 'rgb(var(--tx-h6B7280))' }}>
             Tu perfil tiene acceso de solo lectura a Trabajadores — no puedes crear, editar ni desactivar.
           </div>
         )}

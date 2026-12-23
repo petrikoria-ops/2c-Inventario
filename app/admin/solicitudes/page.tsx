@@ -27,8 +27,8 @@ export default async function SolicitudesAdminPage() {
   return (
     <div className="p-5 md:p-7 w-full">
       <div className="flex items-center gap-3 mb-6">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-white border" style={{ borderColor: '#E8EAED' }}>
-          <UserCog size={18} style={{ color: '#2E333A' }} />
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-white border" style={{ borderColor: 'rgb(var(--bd-hE8EAED))' }}>
+          <UserCog size={18} style={{ color: 'rgb(var(--tx-h2E333A))' }} />
         </div>
         <div>
           <h1 className="text-lg font-bold text-slate-800 leading-tight">Gestión de usuarios</h1>

@@ -24,7 +24,7 @@ export default function ConectadosDropdown({ directorio, onNav }: { directorio: 
         type="button"
         onClick={() => setAbierto(v => !v)}
         className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-colors hover:bg-[#3D4450]"
-        style={{ color: '#9AA3AE' }}
+        style={{ color: 'rgb(var(--tx-h9AA3AE))' }}
         aria-expanded={abierto}
       >
         <Users size={13} className="flex-shrink-0" />
@@ -36,14 +36,14 @@ export default function ConectadosDropdown({ directorio, onNav }: { directorio: 
       {abierto && (
         <div className="mt-1 rounded-lg overflow-hidden" style={{ background: '#252932' }}>
           {enLinea.length === 0 ? (
-            <p className="px-3 py-2.5 text-[11px]" style={{ color: '#6B7480' }}>Nadie más está conectado ahora.</p>
+            <p className="px-3 py-2.5 text-[11px]" style={{ color: 'rgb(var(--tx-h6B7480))' }}>Nadie más está conectado ahora.</p>
           ) : (
             enLinea.map(p => (
               <div key={p.id} className="flex items-center gap-2 px-3 py-2 hover:bg-[#3D4450] transition-colors">
                 <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: '#059669' }} />
                 <div className="min-w-0 flex-1">
                   <div className="text-[12px] font-medium text-white truncate">{p.nombre_completo}</div>
-                  <div className="text-[10px] truncate" style={{ color: '#6B7480' }}>{p.puesto}</div>
+                  <div className="text-[10px] truncate" style={{ color: 'rgb(var(--tx-h6B7480))' }}>{p.puesto}</div>
                 </div>
                 <button
                   type="button"
@@ -51,7 +51,7 @@ export default function ConectadosDropdown({ directorio, onNav }: { directorio: 
                   aria-label={`Enviar mensaje a ${p.nombre_completo}`}
                   onClick={() => { abrirChatCon(p); onNav?.() }}
                 >
-                  <MessageCircle size={13} style={{ color: '#9AA3AE' }} />
+                  <MessageCircle size={13} style={{ color: 'rgb(var(--tx-h9AA3AE))' }} />
                 </button>
               </div>
             ))

@@ -100,7 +100,7 @@ export default function CuentaVinculada({ trabajadorId, perfilId, cuentas, efect
                   </thead>
                   <tbody>
                     {visibles.map(f => (
-                      <tr key={f.modulo} className="border-t" style={{ borderColor: '#ECEEF1' }}>
+                      <tr key={f.modulo} className="border-t" style={{ borderColor: 'rgb(var(--bd-hECEEF1))' }}>
                         <td className="py-1 pr-3">{NOMBRE_MODULO[f.modulo] ?? f.modulo}</td>
                         <td className="py-1 px-2 text-center">{f.ver ? <Si /> : <No />}</td>
                         <td className="py-1 px-2 text-center">{f.crear ? <Si /> : <No />}</td>

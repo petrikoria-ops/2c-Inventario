@@ -39,13 +39,13 @@ export default function TablaSalidas({ initialData, editable = true }: Props) {
         {editable && <Link href="/salidas/nueva" className="btn btn-primary btn-sm">+ Nuevo despacho</Link>}
       </div>
       {!editable && (
-        <div className="px-4 py-2.5 text-xs border-b" style={{ background: '#F3F4F6', borderColor: '#E8EAED', color: '#6B7280' }}>
+        <div className="px-4 py-2.5 text-xs border-b" style={{ background: 'rgb(var(--bg-hF3F4F6))', borderColor: 'rgb(var(--bd-hE8EAED))', color: 'rgb(var(--tx-h6B7280))' }}>
           Tu perfil tiene acceso de solo lectura a Salidas — no puedes crear ni eliminar vales de despacho.
         </div>
       )}
       <div className="filters">
         <div className="relative">
-          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: '#BBBBBB' }} />
+          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'rgb(var(--tx-hBBBBBB))' }} />
           <input className="input w-64 pl-8" placeholder="Número, usuario, OT…" value={q} onChange={e => setQ(e.target.value)} />
         </div>
       </div>

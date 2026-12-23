@@ -77,7 +77,7 @@ export default function VerComoSelector({
     return (
       <div className="px-3 pt-3">
         <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest font-semibold mb-1.5"
-          style={{ color: '#6B7480' }}>
+          style={{ color: 'rgb(var(--tx-h6B7480))' }}>
           <Eye size={11} /> Ver como
         </div>
         <select

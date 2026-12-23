@@ -96,7 +96,7 @@ export default function PanelPermisosOverrides({ initialOverrides, usuarios }: {
       </div>
 
       {mostrarNuevo && (
-        <div className="p-4 border-b space-y-2" style={{ borderColor: '#EDEFF2' }}>
+        <div className="p-4 border-b space-y-2" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             <div>
               <label className="label" htmlFor="ov-usuario">Persona</label>
@@ -148,7 +148,7 @@ export default function PanelPermisosOverrides({ initialOverrides, usuarios }: {
         </div>
       )}
 
-      <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+      <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
         {overrides.map(o => (
           <div key={o.id} className="px-4 py-3 flex items-center gap-3">
             <div className="flex-1 min-w-0">

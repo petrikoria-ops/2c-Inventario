@@ -175,7 +175,7 @@ export default function TablaHerramientas({ initialData, editable = true }: Prop
         </div>
 
         {!editable && (
-          <div className="px-4 py-2.5 text-xs border-b" style={{ background: '#F3F4F6', borderColor: '#E8EAED', color: '#6B7280' }}>
+          <div className="px-4 py-2.5 text-xs border-b" style={{ background: 'rgb(var(--bg-hF3F4F6))', borderColor: 'rgb(var(--bd-hE8EAED))', color: 'rgb(var(--tx-h6B7280))' }}>
             Tu perfil tiene acceso de solo lectura a Herramientas — no puedes crear, editar ni eliminar.
           </div>
         )}
@@ -184,7 +184,7 @@ export default function TablaHerramientas({ initialData, editable = true }: Prop
         {editable && numSelected > 0 && (
           <div className="flex items-center gap-3 px-4 py-2.5 border-b"
             style={{ background: '#FFF8E0', borderColor: '#F0C000' }}>
-            <span className="text-sm font-semibold" style={{ color: '#2E333A' }}>
+            <span className="text-sm font-semibold" style={{ color: 'rgb(var(--tx-h2E333A))' }}>
               {numSelected} seleccionada{numSelected !== 1 ? 's' : ''}
             </span>
             <button className="btn btn-sm btn-outline"
@@ -202,7 +202,7 @@ export default function TablaHerramientas({ initialData, editable = true }: Prop
 
         <div className="filters">
           <div className="relative">
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: '#BBBBBB' }} />
+            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'rgb(var(--tx-hBBBBBB))' }} />
             <input className="input w-52 pl-8" placeholder="Código, descripción…" value={q} onChange={e => setQ(e.target.value)} />
           </div>
           <select className="select w-auto" value={filtroEst} onChange={e => setFiltroEst(e.target.value)}>
@@ -280,7 +280,7 @@ export default function TablaHerramientas({ initialData, editable = true }: Prop
         </div>
 
         {filtered.length > 0 && (
-          <div className="flex items-center justify-center gap-3 px-4 py-3 border-t" style={{ borderColor: '#EEF0F2' }}>
+          <div className="flex items-center justify-center gap-3 px-4 py-3 border-t" style={{ borderColor: 'rgb(var(--bd-hEEF0F2))' }}>
             <span className="text-xs text-brand-n500">Mostrando {visible.length} de {total}</span>
             {hasMore && <button className="btn btn-outline btn-sm" onClick={loadMore}>Cargar más</button>}
             <div ref={sentinelRef} aria-hidden className="w-px h-px" />

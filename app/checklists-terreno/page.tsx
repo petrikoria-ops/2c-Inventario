@@ -21,8 +21,8 @@ export default async function ChecklistsTerrenoPage() {
   return (
     <div className="p-5 w-full">
       <div className="flex items-center gap-3 mb-6">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-white border" style={{ borderColor: '#E8EAED' }}>
-          <Camera size={18} style={{ color: '#2E333A' }} />
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-white border" style={{ borderColor: 'rgb(var(--bd-hE8EAED))' }}>
+          <Camera size={18} style={{ color: 'rgb(var(--tx-h2E333A))' }} />
         </div>
         <div>
           <h1 className="text-lg font-bold text-slate-800 leading-tight">Checklists de terreno</h1>
@@ -39,7 +39,7 @@ export default async function ChecklistsTerrenoPage() {
               key={o.slug}
               href={`/checklists-terreno/${o.slug}`}
               className="flex items-center justify-between gap-3 p-4 rounded-xl bg-white border hover:border-slate-300 hover:shadow-sm transition-all"
-              style={{ borderColor: '#E8EAED' }}
+              style={{ borderColor: 'rgb(var(--bd-hE8EAED))' }}
             >
               <div>
                 <p className="font-semibold text-slate-800 text-sm">{o.nombre}</p>

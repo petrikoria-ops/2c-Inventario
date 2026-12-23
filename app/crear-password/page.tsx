@@ -120,17 +120,17 @@ export default function CrearPasswordPage() {
 
   if (!ready) {
     return (
-      <main className="min-h-screen flex items-center justify-center p-4" style={{ background: '#F5F6F7' }}>
-        <Loader2 className="animate-spin" size={24} style={{ color: '#2E333A' }} />
+      <main className="min-h-screen flex items-center justify-center p-4" style={{ background: 'rgb(var(--bg-hF5F6F7))' }}>
+        <Loader2 className="animate-spin" size={24} style={{ color: 'rgb(var(--tx-h2E333A))' }} />
       </main>
     )
   }
 
   if (invalido) {
     return (
-      <main className="min-h-screen flex items-center justify-center p-4" style={{ background: '#F5F6F7' }}>
+      <main className="min-h-screen flex items-center justify-center p-4" style={{ background: 'rgb(var(--bg-hF5F6F7))' }}>
         <div className="bg-white rounded-xl shadow-lg p-8 w-full max-w-sm text-center">
-          <h1 className="text-lg font-bold mb-2" style={{ color: '#2E333A' }}>Enlace no válido o vencido</h1>
+          <h1 className="text-lg font-bold mb-2" style={{ color: 'rgb(var(--tx-h2E333A))' }}>Enlace no válido o vencido</h1>
           <p className="text-sm text-brand-n500 mb-5">
             Pide al Administrador de software que te reenvíe el acceso desde «Gestión de usuarios» (botón «Reenviar acceso»).
           </p>
@@ -141,11 +141,11 @@ export default function CrearPasswordPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-4" style={{ background: '#F5F6F7' }}>
+    <main className="min-h-screen flex items-center justify-center p-4" style={{ background: 'rgb(var(--bg-hF5F6F7))' }}>
       <form onSubmit={submit} className="bg-white rounded-xl shadow-lg p-8 w-full max-w-sm">
         <div className="flex flex-col items-center mb-6">
           <Image src="/logo-2c.png" alt="2C Montajes" width={48} height={48} priority />
-          <h1 className="text-lg font-bold mt-3" style={{ color: '#2E333A' }}>Crea tu contraseña</h1>
+          <h1 className="text-lg font-bold mt-3" style={{ color: 'rgb(var(--tx-h2E333A))' }}>Crea tu contraseña</h1>
           <p className="text-sm text-brand-n500 text-center">Tu solicitud fue aprobada — define una contraseña para entrar al sistema</p>
         </div>
 

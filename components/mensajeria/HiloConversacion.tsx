@@ -98,7 +98,7 @@ export default function HiloConversacion({ contacto, miId }: Props) {
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      <div className="flex items-center gap-2.5 px-4 py-3 border-b flex-shrink-0" style={{ borderColor: '#EDEFF2' }}>
+      <div className="flex items-center gap-2.5 px-4 py-3 border-b flex-shrink-0" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
         {puedeVerConectados && (
           <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: enLinea ? '#059669' : '#C0C4CC' }} />
         )}
@@ -147,7 +147,7 @@ export default function HiloConversacion({ contacto, miId }: Props) {
       </div>
 
       {puedeEnviarMensajes ? (
-        <div className="flex gap-2 p-3 border-t flex-shrink-0" style={{ borderColor: '#EDEFF2' }}>
+        <div className="flex gap-2 p-3 border-t flex-shrink-0" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
           <input
             className="input flex-1"
             placeholder="Escribe un mensaje…"
@@ -160,7 +160,7 @@ export default function HiloConversacion({ contacto, miId }: Props) {
           </button>
         </div>
       ) : (
-        <div className="px-4 py-2.5 border-t flex-shrink-0 text-center text-[11px]" style={{ borderColor: '#EDEFF2', color: 'var(--n-500)' }}>
+        <div className="px-4 py-2.5 border-t flex-shrink-0 text-center text-[11px]" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))', color: 'var(--n-500)' }}>
           Esto es una notificación — no se puede responder.
         </div>
       )}

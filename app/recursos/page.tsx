@@ -145,7 +145,7 @@ export default function RecursosPage() {
     <div className="p-5">
       {/* Header */}
       <div className="flex items-center gap-2 mb-4 flex-wrap">
-        <Calculator size={18} style={{ color: '#2E333A' }} />
+        <Calculator size={18} style={{ color: 'rgb(var(--tx-h2E333A))' }} />
         <h1 className="text-lg font-bold text-slate-800">Recursos Técnicos</h1>
         <a href="/checklist" target="_blank" rel="noopener"
           className="btn btn-outline btn-sm ml-auto">
@@ -288,7 +288,7 @@ export default function RecursosPage() {
 
           <div className="flex items-center gap-2">
             <div className="relative">
-              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color:'#BBBBBB' }} />
+              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'rgb(var(--tx-hBBBBBB))' }} />
               <input className="input w-56 pl-8" placeholder="Filtrar mm², AWG, A, uso…" value={qCond} onChange={e=>setQCond(e.target.value)} />
             </div>
             {qCond && <button className="btn btn-ghost btn-sm" onClick={()=>setQCond('')}>× Limpiar</button>}
@@ -314,7 +314,7 @@ export default function RecursosPage() {
                       <td className="td"><span className="code font-bold">{r.sec} mm²</span></td>
                       <td className="td text-brand-n500">{r.awg} AWG</td>
                       <td className="td text-right">
-                        <span className="font-bold text-base" style={{ color:'#2E333A' }}>{r.amp}</span>
+                        <span className="font-bold text-base" style={{ color: 'rgb(var(--tx-h2E333A))' }}>{r.amp}</span>
                         <span className="text-xs text-brand-n500 ml-1">A</span>
                       </td>
                       <td className="td text-slate-600 text-sm">{r.uso}</td>
@@ -382,7 +382,7 @@ export default function RecursosPage() {
                 <tbody>
                   {TERMOCONTRAIBLES.map(r=>(
                     <tr key={r.exp} className="tr-hover">
-                      <td className="td text-right font-bold" style={{ color:'#2E333A' }}>{r.exp}</td>
+                      <td className="td text-right font-bold" style={{ color: 'rgb(var(--tx-h2E333A))' }}>{r.exp}</td>
                       <td className="td text-right text-brand-n500">{r.cont}</td>
                       <td className="td"><span className="badge badge-blue">{r.rango}</span></td>
                       <td className="td text-xs text-brand-n500">Cable Ø entre {r.cont} y {r.exp} mm</td>
@@ -440,7 +440,7 @@ export default function RecursosPage() {
 
           <div className="flex items-center gap-2">
             <div className="relative">
-              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color:'#BBBBBB' }} />
+              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'rgb(var(--tx-hBBBBBB))' }} />
               <input className="input w-52 pl-8" placeholder="Filtrar rosca o llave (mm)…" value={qPern} onChange={e=>setQPern(e.target.value)} />
             </div>
             {qPern && <button className="btn btn-ghost btn-sm" onClick={()=>setQPern('')}>× Limpiar</button>}
@@ -467,7 +467,7 @@ export default function RecursosPage() {
                         <td className="td"><span className="code font-bold">{r.rosca}</span></td>
                         <td className="td text-right text-slate-700">{r.corriente.toFixed(2)}</td>
                         <td className="td text-right text-brand-n500">{r.fino.toFixed(2)}</td>
-                        <td className="td text-right font-bold" style={{ color:'#2E333A' }}>{r.llave}</td>
+                        <td className="td text-right font-bold" style={{ color: 'rgb(var(--tx-h2E333A))' }}>{r.llave}</td>
                       </tr>
                     ))}
                     {!filtPernM.length && <tr><td colSpan={4} className="text-center py-6 text-brand-n500">Sin resultados</td></tr>}

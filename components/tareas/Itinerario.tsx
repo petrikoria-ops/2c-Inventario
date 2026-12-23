@@ -110,7 +110,7 @@ export default function Itinerario({ miId, directorio, tareasIniciales }: Props)
             <h2>Pendientes de aceptar</h2>
             <span className="ml-2 badge badge-yellow">{pendientes.length}</span>
           </div>
-          <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+          <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
             {pendientes.map(t => (
               <div key={t.id} className="p-4">
                 <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -143,7 +143,7 @@ export default function Itinerario({ miId, directorio, tareasIniciales }: Props)
         {miItinerario.length === 0 ? (
           <p className="p-6 text-center text-sm text-brand-n500">No tienes tareas aceptadas pendientes.</p>
         ) : (
-          <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+          <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
             {miItinerario.map(t => {
               const href = atajoHref(t)
               return (
@@ -182,7 +182,7 @@ export default function Itinerario({ miId, directorio, tareasIniciales }: Props)
           {asignadas.length === 0 ? (
             <p className="p-6 text-center text-sm text-brand-n500">Todavía no has asignado ninguna tarea.</p>
           ) : (
-            <div className="divide-y" style={{ borderColor: '#EDEFF2' }}>
+            <div className="divide-y" style={{ borderColor: 'rgb(var(--bd-hEDEFF2))' }}>
               {asignadas.map(t => (
                 <div key={t.id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
