@@ -102,6 +102,25 @@ Main:    flex-1 md:ml-56
 
 ---
 
+## Pruebas
+
+`npm run probar` levanta una base Postgres **local en memoria** (PGlite, `scripts/pg-local.mjs`), aplica las migraciones y ejecuta `scripts/prueba-local.mjs` (RLS, triggers, funciones SQL, helpers de login/clave/cookie y temas). Debe terminar en verde antes de dar por listo un bloque, junto con `npx tsc --noEmit` y `npm run build`. Toda migración nueva lleva sus pruebas ahí. **Límite:** PGlite es una sola conexión (no prueba bloqueos entre conexiones reales) y no tiene Supabase Auth. Valida lo que dicen los archivos, no lo que hay en producción (estado real: `docs/consulta-estado-produccion.sql`).
+
+## Migraciones
+
+- **Nuevas:** `supabase/migrations/AAAAMMDDHHMMSS_nombre.sql`, idempotentes, con `search_path` fijo y `REVOKE EXECUTE` donde corresponda. Nunca se edita una ya aplicada ni las legadas (`supabase/migration_*.sql`). Se pegan a mano en el SQL Editor de Supabase.
+- **Legadas:** su orden de aplicación en la base local está en `supabase/orden-local.txt`. `migration_00` no es idempotente de verdad (agrega `uq_entregas_herramientas_numero` dos veces).
+- **Orden de despliegue:** cada migración dice en su cabecera si va antes o después del código (permisos: código primero; stock/folios y registro: migración primero).
+- Estado y decisiones por bloque: `docs/endurecimiento-progreso.md`.
+
+## Temas
+
+La paleta de Tailwind (`brand.*`, `slate.*`, `white`) son variables CSS en tres roles (`--bg-*`, `--tx-*`, `--bd-*`) generadas por `npm run temas` en `app/temas.css` (**no se edita a mano**) desde `lib/temas/paleta.ts` («Clásico 2C», idéntico a siempre) y `lib/temas/estilos.ts` («Oscuro»). El oscuro aún no se ofrece al usuario: faltan los hex de `style={{}}` y `globals.css`. Ver `docs/temas.md`. No cambiar a mano colores de `app/temas.css`.
+
+## Cuentas y acceso
+
+Alta por `/solicitar-acceso` → aprobación atómica en `/admin/solicitudes` (invitación por correo o clave temporal). `perfiles.debe_cambiar_clave` lleva a `/crear-password`; `/mi-cuenta` cambia la clave. El middleware revisa que la cuenta siga activa (cookie firmada de 60 s). Sin correo/primer master: `scripts/crear-master.mjs`. Cada uso de «Ver como» queda en `ver_como_log`.
+
 ## Documentación bajo demanda (léela solo si vas a trabajar ahí)
 
 | Tema | Doc |
