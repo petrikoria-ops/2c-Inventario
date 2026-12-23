@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireCrear } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,7 @@ export async function GET(_: NextRequest, { params }: Ctx) {
     .eq('proyecto_id', params.id)
     .order('id')
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/proyectos/[id]/materiales/route.ts')
   return NextResponse.json(data ?? [])
 }
 
@@ -48,6 +49,6 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     .insert(toInsert)
     .select()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/proyectos/[id]/materiales/route.ts')
   return NextResponse.json(data, { status: 201 })
 }

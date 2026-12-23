@@ -6,6 +6,7 @@ import { ITEMS_PLANTILLA_RIC } from '@/lib/verificacionRic/plantilla'
 import { ITEMS_PLANTILLA_DRS } from '@/lib/checklistDrs/plantilla'
 import { CHECKLIST_FAENA_DS594 } from '@/lib/prevencion/checklistFaena'
 import { filasItemsAlimentador } from '@/lib/pruebasAlimentadores/plantilla'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -59,7 +60,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
         incluye_anexo_sat: incluyeAnexoSat,
       }).select().single()
       if (!res.error) { cabecera = res.data; break }
-      if (res.error.code !== '23505') return NextResponse.json({ error: res.error.message }, { status: 500 })
+      if (res.error.code !== '23505') return await respuestaError(res.error, 'app/api/publico/[token]/crear/route.ts')
     }
     if (!cabecera) return NextResponse.json({ error: 'No se pudo crear la verificación.' }, { status: 500 })
     registroId = cabecera.id
@@ -85,7 +86,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
         inspectores: body.inspectores || null,
       }).select().single()
       if (!res.error) { cabecera = res.data; break }
-      if (res.error.code !== '23505') return NextResponse.json({ error: res.error.message }, { status: 500 })
+      if (res.error.code !== '23505') return await respuestaError(res.error, 'app/api/publico/[token]/crear/route.ts')
     }
     if (!cabecera) return NextResponse.json({ error: 'No se pudo crear el checklist.' }, { status: 500 })
     registroId = cabecera.id
@@ -116,7 +117,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
         n_trabajadores: body.n_trabajadores || null,
       }).select().single()
       if (!res.error) { cabecera = res.data; break }
-      if (res.error.code !== '23505') return NextResponse.json({ error: res.error.message }, { status: 500 })
+      if (res.error.code !== '23505') return await respuestaError(res.error, 'app/api/publico/[token]/crear/route.ts')
     }
     if (!cabecera) return NextResponse.json({ error: 'No se pudo crear la inspección.' }, { status: 500 })
     registroId = cabecera.id
@@ -146,7 +147,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
         instrumento: body.instrumento || null,
       }).select().single()
       if (!res.error) { cabecera = res.data; break }
-      if (res.error.code !== '23505') return NextResponse.json({ error: res.error.message }, { status: 500 })
+      if (res.error.code !== '23505') return await respuestaError(res.error, 'app/api/publico/[token]/crear/route.ts')
     }
     if (!cabecera) return NextResponse.json({ error: 'No se pudo crear el test.' }, { status: 500 })
     registroId = cabecera.id
@@ -157,7 +158,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       const { data: alimentador, error: alimentadorErr } = await sb.from('pruebas_alimentadores_alimentadores').insert({
         prueba_id: registroId, orden: i, nombre: a.nombre, proteccion_aguas_arriba: a.proteccion_aguas_arriba || null, largo: a.largo || null,
       }).select().single()
-      if (alimentadorErr || !alimentador) return NextResponse.json({ error: alimentadorErr?.message ?? 'Error al crear el alimentador' }, { status: 500 })
+      if (alimentadorErr || !alimentador) return await respuestaError(alimentadorErr, 'app/api/publico/[token]/crear/route.ts')
 
       const filas = filasItemsAlimentador(registroId, alimentador.id)
       const { data: items } = await sb.from('pruebas_alimentadores_items').insert(filas).select()
@@ -170,7 +171,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   }
 
   const { error: linkErr } = await sb.from('enlaces_publicos').update({ registro_id: registroId, ultima_actividad_en: new Date().toISOString() }).eq('id', enlace.id)
-  if (linkErr) return NextResponse.json({ error: linkErr.message }, { status: 500 })
+  if (linkErr) return await respuestaError(linkErr, 'app/api/publico/[token]/crear/route.ts')
 
   return NextResponse.json(respuesta, { status: 201 })
 }

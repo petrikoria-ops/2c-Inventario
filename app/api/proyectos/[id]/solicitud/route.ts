@@ -46,7 +46,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     .select()
     .single()
 
-  if (solErr) return NextResponse.json({ error: solErr.message }, { status: 500 })
+  if (solErr) return await respuestaError(solErr, 'app/api/proyectos/[id]/solicitud/route.ts')
 
   // Crear ítems
   const solItems = faltantes.map(f => {
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   })
 
   const { error: itemsErr } = await sb.from('solicitudes_compra_items').insert(solItems)
-  if (itemsErr) return NextResponse.json({ error: itemsErr.message }, { status: 500 })
+  if (itemsErr) return await respuestaError(itemsErr, 'app/api/proyectos/[id]/solicitud/route.ts')
 
   return NextResponse.json({ id: sol.id, numero }, { status: 201 })
 }

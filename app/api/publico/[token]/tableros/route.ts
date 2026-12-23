@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { validarToken, tocarEnlace } from '@/lib/enlacesPublicos/token.server'
 import { filasItemsTablero } from '@/lib/verificacionRic/anexoSat'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -47,11 +48,11 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     .select()
     .single()
 
-  if (error || !tablero) return NextResponse.json({ error: error?.message ?? 'Error al crear el tablero' }, { status: 500 })
+  if (error || !tablero) return await respuestaError(error, 'app/api/publico/[token]/tableros/route.ts')
 
   const itemsRows = filasItemsTablero(tablero.id, body.tipo_tablero_id || null)
   const { data: items, error: itemsErr } = await sb.from('verificaciones_ric_tableros_items').insert(itemsRows).select()
-  if (itemsErr) return NextResponse.json({ error: itemsErr.message }, { status: 500 })
+  if (itemsErr) return await respuestaError(itemsErr, 'app/api/publico/[token]/tableros/route.ts')
 
   tocarEnlace(enlace.id)
   return NextResponse.json({ ...tablero, verificaciones_ric_tableros_items: items ?? [] }, { status: 201 })

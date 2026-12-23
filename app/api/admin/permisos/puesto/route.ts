@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,6 +28,6 @@ export async function PATCH(req: NextRequest) {
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/admin/permisos/puesto/route.ts')
   return NextResponse.json(data)
 }

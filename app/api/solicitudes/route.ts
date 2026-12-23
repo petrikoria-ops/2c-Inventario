@@ -24,7 +24,7 @@ export async function GET() {
       .order('creado_en', { ascending: false }))
   }
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/solicitudes/route.ts')
 
   const result = (data ?? []).map(s => ({
     ...s,
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
     .select()
     .single()
 
-  if (errSol) return NextResponse.json({ error: errSol.message }, { status: 500 })
+  if (errSol) return await respuestaError(errSol, 'app/api/solicitudes/route.ts')
 
   // Insertar ítems
   const rows = items.map((item: any) => ({
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
   }))
 
   const { error: errItems } = await sb.from('solicitudes_compra_items').insert(rows)
-  if (errItems) return NextResponse.json({ error: errItems.message }, { status: 500 })
+  if (errItems) return await respuestaError(errItems, 'app/api/solicitudes/route.ts')
 
   return NextResponse.json({ id: (sol as any).id, numero }, { status: 201 })
 }

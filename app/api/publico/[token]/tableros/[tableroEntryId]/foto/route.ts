@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { validarToken, tocarEnlace } from '@/lib/enlacesPublicos/token.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,13 +38,13 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     upsert: true,
     contentType: file.type,
   })
-  if (uploadError) return NextResponse.json({ error: uploadError.message }, { status: 500 })
+  if (uploadError) return await respuestaError(uploadError, 'app/api/publico/[token]/tableros/[tableroEntryId]/foto/route.ts')
 
   const { error: patchError } = await sb
     .from('verificaciones_ric_tableros')
     .update({ foto_url: path, foto_tomada: true })
     .eq('id', params.tableroEntryId)
-  if (patchError) return NextResponse.json({ error: patchError.message }, { status: 500 })
+  if (patchError) return await respuestaError(patchError, 'app/api/publico/[token]/tableros/[tableroEntryId]/foto/route.ts')
 
   tocarEnlace(enlace.id)
   return NextResponse.json({ path })

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { BUCKET_DATOS, asegurarBucketDatos, obraDesdeCodigo } from '@/lib/terreno/obras'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -47,17 +48,17 @@ export async function POST(req: NextRequest) {
       new Blob([cuerpo], { type: 'application/json' }),
       { upsert: true, contentType: 'application/json', cacheControl: '0' },
     )
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    if (error) return await respuestaError(error, 'app/api/terreno/estado/route.ts')
     if (respaldo) {
       const hora = new Date(ts).toISOString().slice(0, 13).replace(/[-T:]/g, '')   // AAAAMMDDHH (UTC)
       const opciones = { upsert: true, contentType: 'application/json', cacheControl: '0' }
       for (const ruta of [`obras/${slug}/respaldo/${tipo}-${dispositivo}.json`, `obras/${slug}/respaldo/historial/${tipo}-${dispositivo}-${hora}.json`]) {
         const r = await sb.storage.from(BUCKET_DATOS).upload(ruta, new Blob([respaldo], { type: 'application/json' }), opciones)
-        if (r.error) return NextResponse.json({ error: 'respaldo: ' + r.error.message }, { status: 500 })
+        if (r.error) return await respuestaError(r.error, 'app/api/terreno/estado/route.ts (respaldo)')
       }
     }
     return NextResponse.json({ ok: true, ts, respaldo: !!respaldo })
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 })
+    return await respuestaError({ message: e instanceof Error ? e.message : String(e) }, 'app/api/terreno/estado/route.ts')
   }
 }

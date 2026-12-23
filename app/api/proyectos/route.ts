@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { escapeOrFilterValue } from '@/lib/utils'
 import { requireCrear } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
   }
   if (estado) query = query.eq('estado', estado)
   const { data, error } = await query.order('creado_en', { ascending: false })
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/proyectos/route.ts')
   return NextResponse.json(data)
 }
 
@@ -30,6 +31,6 @@ export async function POST(req: NextRequest) {
 
   const sb = getSupabaseServer()
   const { data, error } = await sb.from('proyectos').insert(await req.json()).select().single()
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  if (error) return await respuestaError(error, 'app/api/proyectos/route.ts')
   return NextResponse.json(data, { status: 201 })
 }

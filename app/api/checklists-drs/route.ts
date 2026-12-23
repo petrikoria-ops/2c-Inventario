@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireCrear, getPerfil } from '@/lib/auth/permisos.server'
 import { ITEMS_PLANTILLA_DRS } from '@/lib/checklistDrs/plantilla'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
   if (proyectoId) query = query.eq('proyecto_id', proyectoId)
 
   const { data, error } = await query
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/checklists-drs/route.ts')
   return NextResponse.json(data ?? [])
 }
 
@@ -68,7 +69,7 @@ export async function POST(req: NextRequest) {
     if (res.error.code !== '23505') break
   }
 
-  if (err || !checklist) return NextResponse.json({ error: err?.message ?? 'Error al crear el checklist' }, { status: 500 })
+  if (err || !checklist) return await respuestaError(err, 'app/api/checklists-drs/route.ts')
 
   // Sembrar ítems desde la plantilla — se copia etiqueta/referencia, no se
   // referencia, para que un checklist ya creado no cambie si la plantilla
@@ -82,7 +83,7 @@ export async function POST(req: NextRequest) {
     referencia: it.referencia ?? null,
   }))
   const { error: itemsErr } = await sb.from('checklists_drs_items').insert(itemsRows)
-  if (itemsErr) return NextResponse.json({ error: itemsErr.message }, { status: 500 })
+  if (itemsErr) return await respuestaError(itemsErr, 'app/api/checklists-drs/route.ts')
 
   return NextResponse.json({ id: checklist.id, numero }, { status: 201 })
 }

@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
     .order('fecha', { ascending: false })
     .range(offset, offset + limit - 1)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/salidas/route.ts')
   return NextResponse.json({ data: data ?? [], total: count ?? 0, page, limit })
 }
 

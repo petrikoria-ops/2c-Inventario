@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { requireAdmin, getPerfil } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +16,7 @@ export async function GET() {
     .select('*,perfiles(nombre_completo,email)')
     .order('creado_en', { ascending: false })
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/admin/permisos/overrides/route.ts')
   return NextResponse.json(data ?? [])
 }
 
@@ -49,6 +50,6 @@ export async function POST(req: NextRequest) {
     .select('*,perfiles(nombre_completo,email)')
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/admin/permisos/overrides/route.ts')
   return NextResponse.json(data, { status: 201 })
 }

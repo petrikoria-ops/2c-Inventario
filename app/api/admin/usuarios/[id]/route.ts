@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { getPerfil } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
+import { logError } from '@/lib/errors/logError'
 
 export const dynamic = 'force-dynamic'
 
@@ -64,7 +66,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   }
 
   const { error } = await admin.from('perfiles').update(fields).eq('id', params.id)
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  if (error) return await respuestaError(error, 'app/api/admin/usuarios/[id]/route.ts')
 
   // Desactivar debe revocar el acceso real, no solo la fila en `perfiles`
   // (getPerfil() ya filtra por activo=true, pero una sesión ya emitida
@@ -73,7 +75,10 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     const { error: errBan } = await admin.auth.admin.updateUserById(params.id, {
       ban_duration: fields.activo === false ? '876000h' : 'none',
     })
-    if (errBan) return NextResponse.json({ error: `Perfil actualizado, pero falló revocar el acceso: ${errBan.message}` }, { status: 500 })
+    if (errBan) {
+      await logError({ mensaje: `Perfil ${params.id} actualizado, pero falló el ban de Auth: ${errBan.message}`, archivo: 'app/api/admin/usuarios/[id]/route.ts', usuario: perfil.email })
+      return NextResponse.json({ error: 'Perfil actualizado, pero falló revocar el acceso de la cuenta. Intenta de nuevo.' }, { status: 500 })
+    }
   }
 
   return NextResponse.json({ ok: true })

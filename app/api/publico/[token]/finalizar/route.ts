@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { validarToken } from '@/lib/enlacesPublicos/token.server'
 import { CONFIG_MODULOS_PUBLICOS } from '@/lib/enlacesPublicos/modulos'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const sb = getSupabaseAdmin()
 
   const { error: estadoError } = await sb.from(config.tabla).update({ estado: 'completa' }).eq('id', enlace.registro_id)
-  if (estadoError) return NextResponse.json({ error: estadoError.message }, { status: 500 })
+  if (estadoError) return await respuestaError(estadoError, 'app/api/publico/[token]/finalizar/route.ts')
 
   const { error: enlaceError } = await sb
     .from('enlaces_publicos')
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       ultima_actividad_en: new Date().toISOString(),
     })
     .eq('id', enlace.id)
-  if (enlaceError) return NextResponse.json({ error: enlaceError.message }, { status: 500 })
+  if (enlaceError) return await respuestaError(enlaceError, 'app/api/publico/[token]/finalizar/route.ts')
 
   return NextResponse.json({ ok: true })
 }

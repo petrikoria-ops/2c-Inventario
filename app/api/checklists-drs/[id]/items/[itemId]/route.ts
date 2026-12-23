@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireModificar } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +30,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/checklists-drs/[id]/items/[itemId]/route.ts')
   return NextResponse.json(data)
 }
 
@@ -56,6 +57,6 @@ export async function DELETE(_: NextRequest, { params }: Ctx) {
     .eq('id', params.itemId)
     .eq('checklist_id', params.id)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/checklists-drs/[id]/items/[itemId]/route.ts')
   return NextResponse.json({ ok: true })
 }

@@ -3,6 +3,7 @@ import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireModificar, getPerfil } from '@/lib/auth/permisos.server'
 import { esModuloPublico, CONFIG_MODULOS_PUBLICOS } from '@/lib/enlacesPublicos/modulos'
 import { generarToken } from '@/lib/enlacesPublicos/token.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest) {
   query = registroId ? query.eq('registro_id', registroId) : query.is('registro_id', null)
   const { data, error } = await query.order('creado_en', { ascending: false })
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/enlaces-publicos/route.ts')
   return NextResponse.json(data ?? [])
 }
 
@@ -72,6 +73,6 @@ export async function POST(req: NextRequest) {
     if (res.error.code !== '23505') break
   }
 
-  if (err || !enlace) return NextResponse.json({ error: err?.message ?? 'No se pudo crear el enlace.' }, { status: 500 })
+  if (err || !enlace) return await respuestaError(err, 'app/api/enlaces-publicos/route.ts')
   return NextResponse.json(enlace, { status: 201 })
 }

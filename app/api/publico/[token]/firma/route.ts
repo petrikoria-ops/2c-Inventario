@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { validarToken, tocarEnlace } from '@/lib/enlacesPublicos/token.server'
 import { CONFIG_MODULOS_PUBLICOS } from '@/lib/enlacesPublicos/modulos'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,10 +35,10 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     upsert: true,
     contentType: 'image/png',
   })
-  if (uploadError) return NextResponse.json({ error: uploadError.message }, { status: 500 })
+  if (uploadError) return await respuestaError(uploadError, 'app/api/publico/[token]/firma/route.ts')
 
   const { error: patchError } = await sb.from(config.tabla).update({ [campo]: path }).eq('id', enlace.registro_id)
-  if (patchError) return NextResponse.json({ error: patchError.message }, { status: 500 })
+  if (patchError) return await respuestaError(patchError, 'app/api/publico/[token]/firma/route.ts')
 
   tocarEnlace(enlace.id)
   return NextResponse.json({ path })

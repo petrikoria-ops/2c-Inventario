@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { getPerfil, requireModificar, requireEliminar, puedeVerPrecios } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,7 +20,7 @@ export async function DELETE(req: NextRequest) {
     .update({ activo: false })
     .in('id', ids)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/materiales/bulk/route.ts')
   return NextResponse.json({ ok: true, deleted: ids.length })
 }
 
@@ -44,7 +45,7 @@ export async function PATCH(req: NextRequest) {
     .in('id', ids)
     .select('*,categorias(id,nombre,color),proveedores(id,nombre)')
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/materiales/bulk/route.ts')
   // La fila completa (con el precio real, sin tocar) vuelve igual en el
   // SELECT del UPDATE aunque el campo editado haya sido otro — se redacta
   // acá para no filtrar precio en la respuesta de un bulk edit de, por

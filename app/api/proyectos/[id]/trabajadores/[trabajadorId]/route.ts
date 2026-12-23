@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireEliminar } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,6 +18,6 @@ export async function DELETE(_: NextRequest, { params }: Ctx) {
     .eq('proyecto_id', params.id)
     .eq('trabajador_id', params.trabajadorId)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/proyectos/[id]/trabajadores/[trabajadorId]/route.ts')
   return NextResponse.json({ ok: true })
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireCrear, getPerfil } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,7 @@ export async function GET(_: NextRequest, { params }: Ctx) {
     .eq('proyecto_id', params.id)
     .maybeSingle()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/proyectos/[id]/avance/route.ts')
   return NextResponse.json(data)
 }
 
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     if (error.code === '23505') {
       return NextResponse.json({ error: 'Ya existe un plan de avance para esta obra' }, { status: 409 })
     }
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    return await respuestaError(error, 'app/api/proyectos/[id]/avance/route.ts')
   }
 
   if (etapas.length) {
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     })).filter(e => e.etapa)
 
     const { error: itemsError } = await sb.from('avances_obra_items').insert(toInsert)
-    if (itemsError) return NextResponse.json({ error: itemsError.message }, { status: 500 })
+    if (itemsError) return await respuestaError(itemsError, 'app/api/proyectos/[id]/avance/route.ts')
   }
 
   const { data: completo } = await sb

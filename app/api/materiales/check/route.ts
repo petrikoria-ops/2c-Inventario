@@ -1,5 +1,6 @@
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
     .in('codigo', codigos)
     .eq('activo', true)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/materiales/check/route.ts')
 
   return NextResponse.json({ existing: (data ?? []).map((r: any) => r.codigo) })
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireModificar, requireEliminar } from '@/lib/auth/permisos.server'
 import { itemsPuntosEspecificos } from '@/lib/verificacionRic/anexoSat'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,7 +33,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/verificacion-ric/[id]/tableros/[tableroEntryId]/route.ts')
 
   // Los "puntos específicos" dependen del tipo de tablero — si cambió,
   // se regeneran esos ítems (se borran los viejos y se siembran los del
@@ -47,7 +48,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     }))
     if (filas.length) {
       const { data: nuevos, error: itemsErr } = await sb.from('verificaciones_ric_tableros_items').insert(filas).select()
-      if (itemsErr) return NextResponse.json({ error: itemsErr.message }, { status: 500 })
+      if (itemsErr) return await respuestaError(itemsErr, 'app/api/verificacion-ric/[id]/tableros/[tableroEntryId]/route.ts')
       itemsPuntosEspecificosNuevos = nuevos ?? []
     } else {
       itemsPuntosEspecificosNuevos = []
@@ -70,6 +71,6 @@ export async function DELETE(_: NextRequest, { params }: Ctx) {
     .eq('id', params.tableroEntryId)
     .eq('verificacion_id', params.id)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/verificacion-ric/[id]/tableros/[tableroEntryId]/route.ts')
   return NextResponse.json({ ok: true })
 }

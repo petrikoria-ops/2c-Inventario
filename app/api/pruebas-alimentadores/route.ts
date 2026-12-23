@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireCrear, getPerfil } from '@/lib/auth/permisos.server'
 import { filasItemsAlimentador } from '@/lib/pruebasAlimentadores/plantilla'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
   if (proyectoId) query = query.eq('proyecto_id', proyectoId)
 
   const { data, error } = await query
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/pruebas-alimentadores/route.ts')
   return NextResponse.json(data ?? [])
 }
 
@@ -78,7 +79,7 @@ export async function POST(req: NextRequest) {
     if (res.error.code !== '23505') break
   }
 
-  if (err || !prueba) return NextResponse.json({ error: err?.message ?? 'Error al crear la prueba' }, { status: 500 })
+  if (err || !prueba) return await respuestaError(err, 'app/api/pruebas-alimentadores/route.ts')
 
   // Un informe puede traer varios alimentadores de la misma obra — cada
   // uno se guarda como su propia fila con sus 10 mediciones fijas
@@ -99,12 +100,12 @@ export async function POST(req: NextRequest) {
       .select()
       .single()
     if (alimentadorErr || !alimentador) {
-      return NextResponse.json({ error: alimentadorErr?.message ?? 'Error al crear el alimentador' }, { status: 500 })
+      return await respuestaError(alimentadorErr, 'app/api/pruebas-alimentadores/route.ts')
     }
 
     const itemsRows = filasItemsAlimentador(prueba.id, alimentador.id)
     const { error: itemsErr } = await sb.from('pruebas_alimentadores_items').insert(itemsRows)
-    if (itemsErr) return NextResponse.json({ error: itemsErr.message }, { status: 500 })
+    if (itemsErr) return await respuestaError(itemsErr, 'app/api/pruebas-alimentadores/route.ts')
   }
 
   return NextResponse.json({ id: prueba.id, numero }, { status: 201 })

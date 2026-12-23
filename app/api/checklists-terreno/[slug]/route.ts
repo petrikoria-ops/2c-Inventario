@@ -4,6 +4,7 @@ import { getPerfil, puedeVer } from '@/lib/auth/permisos.server'
 import { OBRAS_TERRENO } from '@/lib/terreno/obras'
 import { leerInformeObra } from '@/lib/terreno/informe'
 import { logError } from '@/lib/errors/logError'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,6 +36,6 @@ export async function GET(req: NextRequest, { params }: Ctx) {
       stack: e instanceof Error ? e.stack : null,
       archivo: 'app/api/checklists-terreno/[slug]/route.ts',
     })
-    return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 })
+    return await respuestaError({ message: e instanceof Error ? e.message : String(e) }, 'app/api/checklists-terreno/[slug]/route.ts')
   }
 }

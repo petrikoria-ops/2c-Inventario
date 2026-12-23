@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { estaBajoMinimo, escapeOrFilterValue } from '@/lib/utils'
 import { getPerfil, requireCrear, puedeVerPrecios } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,7 +47,7 @@ export async function GET(req: NextRequest) {
       if (categoriaId) query = query.eq('categoria_id', categoriaId)
 
       const { data, error } = await query.order('codigo').range(from, from + PAGE_SIZE - 1)
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+      if (error) return await respuestaError(error, 'app/api/materiales/route.ts')
       all.push(...(data ?? []))
       if (!data || data.length < PAGE_SIZE) break
       from += PAGE_SIZE
@@ -67,7 +68,7 @@ export async function GET(req: NextRequest) {
   if (categoriaId) query = query.eq('categoria_id', categoriaId)
 
   const { data, count, error } = await query.order('codigo').range(offset, offset + limit - 1)
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/materiales/route.ts')
 
   return NextResponse.json({ data: verPrecios ? (data ?? []) : ocultarPrecios(data ?? []), total: count ?? 0, page, limit })
 }
@@ -101,6 +102,6 @@ export async function POST(req: NextRequest) {
     .insert(body)
     .select('*,categorias(id,nombre,color),proveedores(id,nombre)')
     .single()
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  if (error) return await respuestaError(error, 'app/api/materiales/route.ts')
   return NextResponse.json(data, { status: 201 })
 }

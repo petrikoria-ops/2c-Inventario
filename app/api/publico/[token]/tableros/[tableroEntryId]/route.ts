@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { validarToken, tocarEnlace } from '@/lib/enlacesPublicos/token.server'
 import { itemsPuntosEspecificos } from '@/lib/verificacionRic/anexoSat'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,7 +42,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     .select()
     .maybeSingle()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/publico/[token]/tableros/[tableroEntryId]/route.ts')
   if (!data) return NextResponse.json({ error: 'Ese tablero no pertenece a este enlace.' }, { status: 404 })
 
   // Los "puntos específicos" dependen del tipo de tablero — si cambió,
@@ -56,7 +57,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     }))
     if (filas.length) {
       const { data: nuevos, error: itemsErr } = await sb.from('verificaciones_ric_tableros_items').insert(filas).select()
-      if (itemsErr) return NextResponse.json({ error: itemsErr.message }, { status: 500 })
+      if (itemsErr) return await respuestaError(itemsErr, 'app/api/publico/[token]/tableros/[tableroEntryId]/route.ts')
       itemsPuntosEspecificosNuevos = nuevos ?? []
     } else {
       itemsPuntosEspecificosNuevos = []
@@ -84,7 +85,7 @@ export async function DELETE(_: NextRequest, { params }: Ctx) {
     .eq('id', params.tableroEntryId)
     .eq('verificacion_id', enlace.registro_id)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/publico/[token]/tableros/[tableroEntryId]/route.ts')
 
   tocarEnlace(enlace.id)
   return NextResponse.json({ ok: true })

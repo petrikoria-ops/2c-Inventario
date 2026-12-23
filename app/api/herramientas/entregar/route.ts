@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     notas:         h.notas || null,
   }))
   const { error: itemsErr } = await sb.from('entregas_herramientas_items').insert(itemsRows)
-  if (itemsErr) return NextResponse.json({ error: itemsErr.message }, { status: 500 })
+  if (itemsErr) return await respuestaError(itemsErr, 'app/api/herramientas/entregar/route.ts')
 
   // Actualizar responsable en cada herramienta
   const herramientaIds: number[] = herramientas.map((h: any) => h.id)
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     .from('herramientas')
     .update({ responsable: trabajador_nombre.trim() })
     .in('id', herramientaIds)
-  if (updErr) return NextResponse.json({ error: updErr.message }, { status: 500 })
+  if (updErr) return await respuestaError(updErr, 'app/api/herramientas/entregar/route.ts')
 
   return NextResponse.json({ id: entrega.id, numero }, { status: 201 })
 }

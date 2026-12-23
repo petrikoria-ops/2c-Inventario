@@ -3,6 +3,7 @@ import { getSupabaseServer } from '@/lib/supabase/server'
 import { getPerfil, puedeAsignarTareas } from '@/lib/auth/permisos.server'
 import { NOMBRE_MODULO, type Modulo } from '@/lib/auth/permisos'
 import { sendMail } from '@/lib/email/sendMail'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
   // directorio (SECURITY DEFINER) para confirmar que el destinatario
   // existe y está activo (el email se resuelve aparte, ver más abajo).
   const { data: directorio, error: dirErr } = await sb.rpc('perfiles_directorio')
-  if (dirErr) return NextResponse.json({ error: dirErr.message }, { status: 500 })
+  if (dirErr) return await respuestaError(dirErr, 'app/api/tareas/route.ts')
   const destinatario = directorio?.find((p: { id: string }) => p.id === asignado_a)
   if (!destinatario) {
     return NextResponse.json({ error: 'El destinatario no existe o no está activo.' }, { status: 400 })
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest) {
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/tareas/route.ts')
 
   // El correo es un plus — si SMTP no está configurado o no se pudo
   // resolver el email, no rompe el flujo (ver lib/email/sendMail.ts), la

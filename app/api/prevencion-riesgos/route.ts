@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireCrear, getPerfil } from '@/lib/auth/permisos.server'
 import { CHECKLIST_FAENA_DS594 } from '@/lib/prevencion/checklistFaena'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
   if (proyectoId) query = query.eq('proyecto_id', proyectoId)
 
   const { data, error } = await query
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/prevencion-riesgos/route.ts')
 
   // Conteo de hallazgos abiertos por inspección — una sola query extra,
   // agregada en JS (Supabase no soporta count agrupado en el select).
@@ -84,7 +85,7 @@ export async function POST(req: NextRequest) {
     if (res.error.code !== '23505') break
   }
 
-  if (err || !inspeccion) return NextResponse.json({ error: err?.message ?? 'Error al crear la inspección' }, { status: 500 })
+  if (err || !inspeccion) return await respuestaError(err, 'app/api/prevencion-riesgos/route.ts')
 
   // Sembrar los 33 ítems del checklist DS 594 — se copian los valores
   // por defecto (nivel/norma/medidas), no se referencia la plantilla,
@@ -101,7 +102,7 @@ export async function POST(req: NextRequest) {
     orden: it.n,
   }))
   const { error: itemsErr } = await sb.from('inspecciones_prevencion_items').insert(itemsRows)
-  if (itemsErr) return NextResponse.json({ error: itemsErr.message }, { status: 500 })
+  if (itemsErr) return await respuestaError(itemsErr, 'app/api/prevencion-riesgos/route.ts')
 
   return NextResponse.json({ id: inspeccion.id, numero }, { status: 201 })
 }

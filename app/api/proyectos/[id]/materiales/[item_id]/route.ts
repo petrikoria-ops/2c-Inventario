@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireModificar, requireEliminar } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +19,7 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
     .eq('id', params.item_id)
     .eq('proyecto_id', params.id)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  if (error) return await respuestaError(error, 'app/api/proyectos/[id]/materiales/[item_id]/route.ts')
   return NextResponse.json({ ok: true })
 }
 
@@ -33,6 +34,6 @@ export async function DELETE(_: NextRequest, { params }: Ctx) {
     .eq('id', params.item_id)
     .eq('proyecto_id', params.id)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/proyectos/[id]/materiales/[item_id]/route.ts')
   return NextResponse.json({ ok: true })
 }

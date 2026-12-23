@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireModificar, requireEliminar } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,7 @@ export async function GET(_: NextRequest, { params }: Ctx) {
     .eq('id', params.id)
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 404 })
+  if (error) return await respuestaError(error, 'app/api/pruebas-alimentadores/[id]/route.ts')
   return NextResponse.json(data)
 }
 
@@ -52,7 +53,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/pruebas-alimentadores/[id]/route.ts')
   return NextResponse.json(data)
 }
 
@@ -64,6 +65,6 @@ export async function DELETE(_: NextRequest, { params }: Ctx) {
 
   const sb = getSupabaseServer()
   const { error } = await sb.from('pruebas_alimentadores').delete().eq('id', params.id)
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/pruebas-alimentadores/[id]/route.ts')
   return NextResponse.json({ ok: true })
 }

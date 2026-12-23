@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireModificar } from '@/lib/auth/permisos.server'
 import { filasItemsAlimentador } from '@/lib/pruebasAlimentadores/plantilla'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,12 +40,12 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     .single()
 
   if (alimentadorErr || !alimentador) {
-    return NextResponse.json({ error: alimentadorErr?.message ?? 'Error al crear el alimentador' }, { status: 500 })
+    return await respuestaError(alimentadorErr, 'app/api/pruebas-alimentadores/[id]/alimentadores/route.ts')
   }
 
   const itemsRows = filasItemsAlimentador(pruebaId, alimentador.id)
   const { data: items, error: itemsErr } = await sb.from('pruebas_alimentadores_items').insert(itemsRows).select()
-  if (itemsErr) return NextResponse.json({ error: itemsErr.message }, { status: 500 })
+  if (itemsErr) return await respuestaError(itemsErr, 'app/api/pruebas-alimentadores/[id]/alimentadores/route.ts')
 
   return NextResponse.json({ ...alimentador, pruebas_alimentadores_items: items ?? [] }, { status: 201 })
 }

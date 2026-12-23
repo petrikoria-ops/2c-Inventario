@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { OBRAS_TERRENO, asegurarBucket, listarFotos, obraDesdeCodigo } from '@/lib/terreno/obras'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,6 +24,6 @@ export async function POST(req: NextRequest) {
     const fotos = await listarFotos(sb, slug)
     return NextResponse.json({ obra: OBRAS_TERRENO[slug].nombre, fotos })
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 })
+    return await respuestaError({ message: e instanceof Error ? e.message : String(e) }, 'app/api/terreno/listado/route.ts')
   }
 }

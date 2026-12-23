@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireModificar } from '@/lib/auth/permisos.server'
+import { respuestaError, mensajeSeguro } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,7 +36,7 @@ async function bulkResilient(
     const r = mode === 'insert'
       ? await sb.from(table).insert(row)
       : await sb.from(table).upsert(row, { onConflict: 'codigo' })
-    if (r.error) errors.push({ codigo: row.codigo ?? '?', error: r.error.message })
+    if (r.error) errors.push({ codigo: row.codigo ?? '?', error: mensajeSeguro(r.error) })
     else count++
   }
   return { count, errors }
@@ -198,6 +199,6 @@ export async function POST(req: NextRequest) {
       errors:   result.errors,
     })
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 })
+    return await respuestaError(e, 'app/api/importar/execute/route.ts')
   }
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
+import { respuestaError } from '@/lib/errors/respuestaError'
 import {
   BUCKET_TERRENO, EXT_POR_MIME, MAX_BYTES_FOTO, asegurarBucket, obraDesdeCodigo, rutaFoto,
 } from '@/lib/terreno/obras'
@@ -44,10 +45,10 @@ export async function POST(req: NextRequest) {
     if (error) {
       // Ya estaba subida (reintento tras un corte): para el teléfono es éxito.
       if (/exist|duplicate/i.test(error.message)) return NextResponse.json({ ya: true, path })
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      return await respuestaError(error, 'app/api/terreno/subir/route.ts')
     }
     return NextResponse.json({ url: data.signedUrl, path, anon: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '' })
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 })
+    return await respuestaError({ message: e instanceof Error ? e.message : String(e) }, 'app/api/terreno/subir/route.ts')
   }
 }

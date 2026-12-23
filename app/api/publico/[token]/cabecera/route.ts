@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { validarToken, tocarEnlace } from '@/lib/enlacesPublicos/token.server'
 import { CONFIG_MODULOS_PUBLICOS } from '@/lib/enlacesPublicos/modulos'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +30,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/publico/[token]/cabecera/route.ts')
 
   tocarEnlace(enlace.id)
   return NextResponse.json(data)

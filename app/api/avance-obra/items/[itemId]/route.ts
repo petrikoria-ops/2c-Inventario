@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { getPerfil, puedeModificar, puedeMarcarAvance, requireModificar } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -45,7 +46,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/avance-obra/items/[itemId]/route.ts')
   return NextResponse.json(data)
 }
 
@@ -55,6 +56,6 @@ export async function DELETE(_: NextRequest, { params }: Ctx) {
 
   const sb = getSupabaseServer()
   const { error } = await sb.from('avances_obra_items').delete().eq('id', params.itemId)
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/avance-obra/items/[itemId]/route.ts')
   return NextResponse.json({ ok: true })
 }

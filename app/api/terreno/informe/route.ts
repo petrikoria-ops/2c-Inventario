@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { obraDesdeCodigo } from '@/lib/terreno/obras'
 import { leerInformeObra } from '@/lib/terreno/informe'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,6 +27,6 @@ export async function POST(req: NextRequest) {
     const informe = await leerInformeObra(sb, slug, { soloEstados: body.solo === 'estados' })
     return NextResponse.json(informe)
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 })
+    return await respuestaError({ message: e instanceof Error ? e.message : String(e) }, 'app/api/terreno/informe/route.ts')
   }
 }

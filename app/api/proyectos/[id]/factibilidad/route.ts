@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ export async function GET(_: NextRequest, { params }: Ctx) {
     .eq('proyecto_id', params.id)
     .order('id')
 
-  if (bomErr) return NextResponse.json({ error: bomErr.message }, { status: 500 })
+  if (bomErr) return await respuestaError(bomErr, 'app/api/proyectos/[id]/factibilidad/route.ts')
   if (!bom?.length) return NextResponse.json({ items: [], status: 'sin_bom' })
 
   // Recopilar codigos e ids de materiales del BOM

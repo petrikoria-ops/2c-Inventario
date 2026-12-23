@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { getPerfil } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,6 +25,6 @@ export async function PATCH(req: NextRequest) {
     .is('leido_en', null)
     .select('id')
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/mensajes/marcar-leidos/route.ts')
   return NextResponse.json({ marcados: data?.length ?? 0 })
 }

@@ -1,6 +1,7 @@
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { requireModificar } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -115,7 +116,7 @@ export async function POST(req: Request) {
   if (toInsert.length > 0) {
     const { error: errIns } = await sb.from('materiales').insert(toInsert)
     if (errIns) {
-      return NextResponse.json({ error: errIns.message }, { status: 500 })
+      return await respuestaError(errIns, 'app/api/materiales/upsert/route.ts')
     }
     added = toInsert.length
   }
@@ -127,7 +128,7 @@ export async function POST(req: Request) {
       .from('materiales')
       .upsert(toUpdate, { onConflict: 'codigo' })
     if (errUpd) {
-      return NextResponse.json({ error: errUpd.message }, { status: 500 })
+      return await respuestaError(errUpd, 'app/api/materiales/upsert/route.ts')
     }
     updated = toUpdate.length
   }

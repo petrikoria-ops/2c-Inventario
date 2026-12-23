@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { getPerfil, requireModificar, esJefeDeBodegaOGerencia } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,7 @@ export async function GET(_: NextRequest, { params }: Ctx) {
     .eq('id', params.id)
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 404 })
+  if (error) return await respuestaError(error, 'app/api/pedidos-bodega/[id]/route.ts')
   return NextResponse.json(data)
 }
 
@@ -60,6 +61,6 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     .select('*, pedidos_bodega_items(*), proyectos(id,ot,nombre)')
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/pedidos-bodega/[id]/route.ts')
   return NextResponse.json(data)
 }

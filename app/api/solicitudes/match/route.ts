@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { aiMatchUnmatched, candidatosPorSolapamiento } from '@/lib/solicitudes/aiMatch'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest) {
 
   const sb = getSupabaseServer()
   const { rows: materiales, error } = await fetchAllMateriales(sb)
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/solicitudes/match/route.ts')
 
   const porCodigo = new Map<string, any>()
   const porDescripcion = new Map<string, any>()

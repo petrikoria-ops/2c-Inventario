@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { getPerfil, requireCrear } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
   if (estado)     query = query.eq('estado', estado)
 
   const { data, error } = await query
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/pedidos-bodega/route.ts')
   return NextResponse.json(data ?? [])
 }
 
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
     .select('*, proyectos(id,ot,nombre)')
     .single()
 
-  if (errPed) return NextResponse.json({ error: errPed.message }, { status: 500 })
+  if (errPed) return await respuestaError(errPed, 'app/api/pedidos-bodega/route.ts')
 
   const rows = items.map((item: any) => ({
     pedido_id:       pedido.id,
@@ -67,7 +68,7 @@ export async function POST(req: NextRequest) {
   }))
 
   const { error: errItems } = await sb.from('pedidos_bodega_items').insert(rows)
-  if (errItems) return NextResponse.json({ error: errItems.message }, { status: 500 })
+  if (errItems) return await respuestaError(errItems, 'app/api/pedidos-bodega/route.ts')
 
   return NextResponse.json(pedido, { status: 201 })
 }

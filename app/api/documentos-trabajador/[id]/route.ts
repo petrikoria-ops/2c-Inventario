@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { getPerfil, puedeEliminar } from '@/lib/auth/permisos.server'
 import { grupoDeCategoria, type CategoriaDocumentoTrabajador } from '@/lib/departamentos/documentosTrabajador'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +25,7 @@ export async function DELETE(_: NextRequest, { params }: Ctx) {
   }
 
   const { error } = await sb.from('documentos_trabajador').delete().eq('id', params.id)
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/documentos-trabajador/[id]/route.ts')
 
   // Best-effort: si falla borrar el archivo del bucket no bloquea la
   // eliminación de la fila (evita dejar la fila "atascada" por un error

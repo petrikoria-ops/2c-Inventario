@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { getPerfil } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,6 +18,6 @@ export async function POST(_req: NextRequest, { params }: Ctx) {
     .update({ resuelto: true, resuelto_en: new Date().toISOString(), resuelto_por: perfil.id })
     .eq('id', params.id)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/admin/errors/[id]/resolver/route.ts')
   return NextResponse.json({ ok: true })
 }

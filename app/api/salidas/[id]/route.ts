@@ -15,7 +15,7 @@ export async function GET(_: NextRequest, { params }: Ctx) {
     .eq('id', params.id)
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 404 })
+  if (error) return await respuestaError(error, 'app/api/salidas/[id]/route.ts')
   return NextResponse.json(data)
 }
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { getPerfil, puedeEnviarMensajes } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
     .or(`and(remitente_id.eq.${perfil.id},destinatario_id.eq.${con}),and(remitente_id.eq.${con},destinatario_id.eq.${perfil.id})`)
     .order('creado_en', { ascending: true })
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/mensajes/route.ts')
   return NextResponse.json(data ?? [])
 }
 
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest) {
   // salvo que seas admin — se usa el directorio (SECURITY DEFINER) para
   // confirmar que el destinatario existe y está activo.
   const { data: directorio, error: dirErr } = await sb.rpc('perfiles_directorio')
-  if (dirErr) return NextResponse.json({ error: dirErr.message }, { status: 500 })
+  if (dirErr) return await respuestaError(dirErr, 'app/api/mensajes/route.ts')
   if (!directorio?.some((p: { id: string }) => p.id === destinatario_id)) {
     return NextResponse.json({ error: 'El destinatario no existe o no está activo.' }, { status: 400 })
   }
@@ -62,6 +63,6 @@ export async function POST(req: NextRequest) {
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/mensajes/route.ts')
   return NextResponse.json(data, { status: 201 })
 }

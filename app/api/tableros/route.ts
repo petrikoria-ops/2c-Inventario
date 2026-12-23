@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { getPerfil, requireCrear } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ export async function GET(req: NextRequest) {
   if (proyectoId) query = query.eq('proyecto_id', proyectoId)
 
   const { data, error } = await query
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/tableros/route.ts')
   return NextResponse.json(data ?? [])
 }
 
@@ -47,12 +48,12 @@ export async function POST(req: NextRequest) {
     .select('*, proyectos(id,ot,nombre)')
     .single()
 
-  if (errTab) return NextResponse.json({ error: errTab.message }, { status: 500 })
+  if (errTab) return await respuestaError(errTab, 'app/api/tableros/route.ts')
 
   // Checklist vacío desde ya — evita tener que distinguir "sin checklist
   // creado" de "checklist en 0%" en la UI del detalle.
   const { error: errChk } = await sb.from('tableros_checklist').insert({ tablero_id: tablero.id })
-  if (errChk) return NextResponse.json({ error: errChk.message }, { status: 500 })
+  if (errChk) return await respuestaError(errChk, 'app/api/tableros/route.ts')
 
   return NextResponse.json(tablero, { status: 201 })
 }

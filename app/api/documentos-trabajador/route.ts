@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { getPerfil, puedeVer, puedeCrear } from '@/lib/auth/permisos.server'
 import { grupoDeCategoria, type CategoriaDocumentoTrabajador } from '@/lib/departamentos/documentosTrabajador'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
     .eq('trabajador_id', trabajadorId)
     .order('creado_en', { ascending: false })
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/documentos-trabajador/route.ts')
 
   // Filtra a lo que el perfil puede ver por categoría — un jefe de RRHH
   // sin permiso en prevencion_riesgos no debería ver charla_diaria/EPP de
@@ -64,6 +65,6 @@ export async function POST(req: NextRequest) {
     .select('*, proyectos(id,ot,nombre)')
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/documentos-trabajador/route.ts')
   return NextResponse.json(data, { status: 201 })
 }

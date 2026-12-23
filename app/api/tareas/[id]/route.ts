@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { getPerfil } from '@/lib/auth/permisos.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +25,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     .select('*')
     .eq('id', params.id)
     .maybeSingle()
-  if (fetchErr) return NextResponse.json({ error: fetchErr.message }, { status: 500 })
+  if (fetchErr) return await respuestaError(fetchErr, 'app/api/tareas/[id]/route.ts')
   if (!tarea) return NextResponse.json({ error: 'Tarea no encontrada.' }, { status: 404 })
 
   const body = await req.json()
@@ -60,7 +61,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/tareas/[id]/route.ts')
   return NextResponse.json(data)
 }
 
@@ -77,7 +78,7 @@ export async function DELETE(_: NextRequest, { params }: Ctx) {
     .eq('asignado_por', perfil.id)
     .eq('estado', 'pendiente')
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/tareas/[id]/route.ts')
   if (!count) return NextResponse.json({ error: 'No se pudo cancelar — puede que ya haya sido respondida.' }, { status: 400 })
   return NextResponse.json({ ok: true })
 }

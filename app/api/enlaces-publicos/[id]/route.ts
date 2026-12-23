@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { requireModificar } from '@/lib/auth/permisos.server'
 import { esModuloPublico, CONFIG_MODULOS_PUBLICOS } from '@/lib/enlacesPublicos/modulos'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,6 +26,6 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   if (body.expira_en) patch.expira_en = body.expira_en
 
   const { data, error } = await sb.from('enlaces_publicos').update(patch).eq('id', params.id).select().single()
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/enlaces-publicos/[id]/route.ts')
   return NextResponse.json(data)
 }

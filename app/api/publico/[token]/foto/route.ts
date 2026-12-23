@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { validarToken, tocarEnlace } from '@/lib/enlacesPublicos/token.server'
 import { CONFIG_MODULOS_PUBLICOS } from '@/lib/enlacesPublicos/modulos'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,12 +41,12 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     upsert: true,
     contentType: file.type,
   })
-  if (uploadError) return NextResponse.json({ error: uploadError.message }, { status: 500 })
+  if (uploadError) return await respuestaError(uploadError, 'app/api/publico/[token]/foto/route.ts')
 
   const patch: Record<string, unknown> = { foto_url: path }
   if (config.camposItemEditables.includes('foto_tomada')) patch.foto_tomada = true
   const { error: patchError } = await sb.from(config.tablaItems).update(patch).eq('id', itemId)
-  if (patchError) return NextResponse.json({ error: patchError.message }, { status: 500 })
+  if (patchError) return await respuestaError(patchError, 'app/api/publico/[token]/foto/route.ts')
 
   tocarEnlace(enlace.id)
   return NextResponse.json({ path })

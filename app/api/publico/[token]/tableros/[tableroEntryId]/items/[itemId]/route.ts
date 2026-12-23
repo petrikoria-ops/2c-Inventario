@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase/admin'
 import { validarToken, tocarEnlace } from '@/lib/enlacesPublicos/token.server'
+import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,7 +39,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     .select()
     .maybeSingle()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return await respuestaError(error, 'app/api/publico/[token]/tableros/[tableroEntryId]/items/[itemId]/route.ts')
   if (!data) return NextResponse.json({ error: 'Ese ítem no pertenece a este tablero.' }, { status: 404 })
 
   tocarEnlace(enlace.id)
