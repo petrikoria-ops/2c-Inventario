@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { respuestaError } from '@/lib/errors/respuestaError'
+import { requireActivo } from '@/lib/auth/permisos.server'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,6 +10,8 @@ type EstadoItem = 'ok' | 'parcial' | 'sin_stock' | 'no_registrado'
 type Ctx = { params: { id: string } }
 
 export async function GET(_: NextRequest, { params }: Ctx) {
+  const apagado = await requireActivo('proyectos_detalle')
+  if (apagado) return apagado
   const sb = getSupabaseServer()
 
   // Obtener BOM del proyecto

@@ -11,6 +11,7 @@ import { getSupabaseServer } from '@/lib/supabase/server'
 import { puedeVerConectados } from '@/lib/auth/permisos'
 import type { PerfilDirectorio } from '@/types'
 import TemaSync from '@/components/layout/TemaSync'
+import { estaApagada } from '@/lib/modulos/catalogo'
 import { MODO_COOKIE, esModo, normalizarModo, SCRIPT_TEMA_AUTO, type Modo } from '@/lib/temas/modo'
 
 const inter = Inter({
@@ -49,19 +50,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // Presencia/mensajería son de la PERSONA real que inició sesión, nunca
     // del perfil simulado por "Ver como" — un admin viendo "bodega" sigue
     // siendo él mismo en el chat, no se convierte en un bodeguero fantasma.
-    real
+    real && !estaApagada(efectivo, 'mensajes')
       ? sb.from('mensajes').select('*', { count: 'exact', head: true }).eq('destinatario_id', real.id).is('leido_en', null)
       : Promise.resolve({ count: 0 }),
 
     // Directorio para el desplegable "Conectados" de la barra lateral —
     // solo se pide si el perfil REAL puede verlo (jefatura desde Visitador
     // de obra hacia arriba), para no traer datos que ni se van a mostrar.
-    real && puedeVerConectados(real)
+    real && puedeVerConectados(real) && !estaApagada(efectivo, 'mensajes')
       ? sb.rpc('perfiles_directorio')
       : Promise.resolve({ data: [] as PerfilDirectorio[] }),
 
     // Badge de "Itinerario" — tareas asignadas a mí que sigo sin aceptar/rechazar.
-    real
+    real && !estaApagada(efectivo, 'itinerario')
       ? sb.from('tareas_asignadas').select('*', { count: 'exact', head: true }).eq('asignado_a', real.id).eq('estado', 'pendiente')
       : Promise.resolve({ count: 0 }),
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { aiMatchUnmatched, candidatosPorSolapamiento } from '@/lib/solicitudes/aiMatch'
 import { respuestaError } from '@/lib/errors/respuestaError'
+import { requireActivo } from '@/lib/auth/permisos.server'
 
 export const dynamic = 'force-dynamic'
 
@@ -55,6 +56,8 @@ async function fetchAllMateriales(sb: ReturnType<typeof getSupabaseServer>) {
 }
 
 export async function POST(req: NextRequest) {
+  const apagado = await requireActivo('compras')
+  if (apagado) return apagado
   const { items }: { items: InputItem[] } = await req.json()
   if (!Array.isArray(items) || items.length === 0) {
     return NextResponse.json({ error: 'Se requieren ítems' }, { status: 400 })

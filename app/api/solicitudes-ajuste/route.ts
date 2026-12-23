@@ -44,12 +44,10 @@ export async function POST(req: NextRequest) {
 
   if (matErr || !mat) return NextResponse.json({ error: 'Material no encontrado' }, { status: 404 })
 
-  const year = new Date().getFullYear()
-  const { count } = await sb
-    .from('solicitudes_ajuste_inventario')
-    .select('*', { count: 'exact', head: true })
-    .gte('creado_en', `${year}-01-01`)
-  const numero = `SA-${year}-${String((count ?? 0) + 1).padStart(3, '0')}`
+  // Folio SA-YYYY-NNN desde la base (siguiente_folio): contador con bloqueo, sin «filas + 1» en la ruta.
+  const { data: folio, error: errFolio } = await sb.rpc('siguiente_folio', { p_prefijo: 'SA' })
+  if (errFolio || !folio) return await respuestaError(errFolio, 'app/api/solicitudes-ajuste/route.ts (folio)')
+  const numero = folio as string
 
   const { data, error } = await sb
     .from('solicitudes_ajuste_inventario')

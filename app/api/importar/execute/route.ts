@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
-import { requireModificar } from '@/lib/auth/permisos.server'
+import { requireModificar, requireActivo } from '@/lib/auth/permisos.server'
 import { respuestaError, mensajeSeguro } from '@/lib/errors/respuestaError'
+import { registrarStockInicial } from '@/lib/inventario/stockInicial'
 
 export const dynamic = 'force-dynamic'
 
@@ -73,6 +74,10 @@ async function executeMateriales(actions: Action[], sb: ReturnType<typeof getSup
     ;(provs ?? []).forEach((p: any) => { provMap[p.nombre] = p.id })
   }
 
+  // Stock inicial de los materiales NUEVOS: el stock solo cambia vía registrar_movimiento (con historial),
+  // así que el material nace en 0 y la existencia declarada entra como un movimiento de entrada.
+  const stockInicial = new Map<string, number>()
+
   const toInsert: any[] = []
   const toUpdate: any[] = []
   const errors: { codigo: string; error: string }[] = []
@@ -98,7 +103,9 @@ async function executeMateriales(actions: Action[], sb: ReturnType<typeof getSup
     if (d.proveedor_nombre  && provMap[d.proveedor_nombre])  row.proveedor_id  = provMap[d.proveedor_nombre]
 
     if (a.action === 'insert') {
-      row.stock_actual = Math.max(parseFloat(d.stock_actual) || 0, 0)
+      const inicial = Math.max(parseFloat(d.stock_actual) || 0, 0)
+      if (inicial > 0) stockInicial.set(row.codigo, inicial)
+      row.stock_actual = 0
       toInsert.push(row)
     } else {
       // update: no tocar stock_actual
@@ -111,6 +118,7 @@ async function executeMateriales(actions: Action[], sb: ReturnType<typeof getSup
     const r = await bulkResilient(sb, 'materiales', toInsert, 'insert')
     inserted = r.count
     errors.push(...r.errors)
+    if (stockInicial.size) errors.push(...await registrarStockInicial(sb, stockInicial, 'Stock inicial (importación)'))
   }
   if (toUpdate.length) {
     const r = await bulkResilient(sb, 'materiales', toUpdate, 'upsert')
@@ -176,6 +184,8 @@ async function executeHerramientas(actions: Action[], sb: ReturnType<typeof getS
 
 // ─── Endpoint ────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
+  const apagado = await requireActivo('importar')
+  if (apagado) return apagado
   const { type, actions, skipped } = (await req.json()) as {
     type:    'materiales' | 'herramientas'
     actions: Action[]

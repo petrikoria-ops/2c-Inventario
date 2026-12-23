@@ -38,7 +38,7 @@ async function fetchAllMateriales(sb: ReturnType<typeof getSupabaseServer>) {
   return { rows, error: null as null | { message: string } }
 }
 
-export default async function MaterialesPage() {
+export default async function MaterialesPage({ searchParams }: { searchParams?: Record<string, string | string[] | undefined> }) {
   const sb = getSupabaseServer()
 
   const [
@@ -73,7 +73,7 @@ export default async function MaterialesPage() {
       {materialesRes.error && (
         <div className="alert alert-red mb-4">
           <AlertTriangle size={15} />
-          No se pudo cargar el inventario ({materialesRes.error.message}). Recarga la página o avisa a soporte.
+          No se pudo cargar el inventario. Recarga la página o avisa a soporte.
         </div>
       )}
       <TablaMateriales
@@ -83,6 +83,8 @@ export default async function MaterialesPage() {
         proyectos={proyectos ?? []}
         editable={editable}
         verPrecios={verPrecios}
+        // Las alertas de Inicio enlazan aquí con ?bajo_minimo=1: la tabla abre ya filtrada.
+        stockInicial={searchParams?.bajo_minimo === '1' ? 'bajo' : ''}
       />
     </div>
   )

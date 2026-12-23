@@ -100,6 +100,11 @@ export interface Perfil {
   // una clave temporal o con el link de invitación). El middleware la lleva a
   // /crear-password. Solo el servidor escribe esta columna.
   debe_cambiar_clave?: boolean
+  // Interruptor por módulo (lib/modulos/catalogo.ts): funcionalidades «en desarrollo» que ESTA persona no
+  // puede usar (vacío para el Administrador de software) y la lista completa de las apagadas, para
+  // etiquetarlas «En desarrollo» en su menú. Las rellena fetchPerfil; sin ellas todo está activo.
+  modulos_apagados?: string[]
+  modulos_en_desarrollo?: string[]
 }
 
 // Roles válidos por departamento — el dropdown de /solicitar-acceso
@@ -151,21 +156,25 @@ export const PUESTOS_POR_DEPARTAMENTO: Record<Departamento, { puesto: string; ni
 const NIVELES_TOTALES: NivelAcceso[] = ['admin_software', 'master']
 
 export function puedeVer(perfil: Perfil, modulo: Modulo): boolean {
+  if (perfil.modulos_apagados?.includes(modulo)) return false
   if (NIVELES_TOTALES.includes(perfil.nivel_acceso)) return true
   return !!perfil.permisos[modulo]?.ver
 }
 
 export function puedeCrear(perfil: Perfil, modulo: Modulo): boolean {
+  if (perfil.modulos_apagados?.includes(modulo)) return false
   if (NIVELES_TOTALES.includes(perfil.nivel_acceso)) return true
   return !!perfil.permisos[modulo]?.crear
 }
 
 export function puedeModificar(perfil: Perfil, modulo: Modulo): boolean {
+  if (perfil.modulos_apagados?.includes(modulo)) return false
   if (NIVELES_TOTALES.includes(perfil.nivel_acceso)) return true
   return !!perfil.permisos[modulo]?.modificar
 }
 
 export function puedeEliminar(perfil: Perfil, modulo: Modulo): boolean {
+  if (perfil.modulos_apagados?.includes(modulo)) return false
   if (NIVELES_TOTALES.includes(perfil.nivel_acceso)) return true
   return !!perfil.permisos[modulo]?.eliminar
 }
@@ -269,4 +278,15 @@ export function puedeEnviarMensajes(perfil: Perfil | null): boolean {
 export function puedeAsignarTareas(perfil: Perfil | null): boolean {
   if (!perfil) return false
   return NIVELES_TOTALES.includes(perfil.nivel_acceso) || perfil.nivel_acceso === 'administrador' || perfil.puede_asignar_tareas
+}
+
+// Quién crea y edita lugares y ubicaciones de bodega. Espejo EXACTO de la función SQL
+// puede_gestionar_ubicaciones() (la base es la barrera real; esto solo decide qué botones se muestran
+// y da un error claro antes de llegar a la base): Encargado y Ayudante de encargado / Chofer-bodeguero de
+// Bodega y de Taller, Gerencia y Administrador de software. Un Bodeguero o Ayudante de bodega no.
+export function puedeGestionarUbicaciones(perfil: Perfil | null): boolean {
+  if (!perfil || !perfil.activo) return false
+  if (NIVELES_TOTALES.includes(perfil.nivel_acceso)) return true
+  return (perfil.departamento === 'bodega' || perfil.departamento === 'taller')
+    && (perfil.nivel_acceso === 'administrador' || perfil.nivel_acceso === 'modificador')
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
-import { requireCrear } from '@/lib/auth/permisos.server'
+import { requireCrear, requireActivo } from '@/lib/auth/permisos.server'
 import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
@@ -10,6 +10,8 @@ export const dynamic = 'force-dynamic'
 // Efecto: crea entrega, actualiza responsable en cada herramienta
 
 export async function POST(req: NextRequest) {
+  const apagado = await requireActivo('herramientas_entrega')
+  if (apagado) return apagado
   const denegado = await requireCrear('herramientas')
   if (denegado) return denegado
   const sb = getSupabaseServer()

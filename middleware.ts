@@ -25,7 +25,12 @@ function nuevaUrl(req: NextRequest, pathname: string) {
 }
 
 export async function middleware(req: NextRequest) {
-  let res = NextResponse.next({ request: req })
+  // El layout necesita saber en qué ruta está (interruptor por módulo: «Próximamente»): se la pasamos
+  // como cabecera de la petición. Es un dato de la propia URL; no sale al navegador.
+  const cabeceras = new Headers(req.headers)
+  cabeceras.set('x-pathname', req.nextUrl.pathname)
+  const siguiente = () => NextResponse.next({ request: { headers: cabeceras } })
+  let res = siguiente()
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -37,7 +42,7 @@ export async function middleware(req: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => req.cookies.set(name, value))
-          res = NextResponse.next({ request: req })
+          res = siguiente()
           cookiesToSet.forEach(({ name, value, options }) => res.cookies.set(name, value, options))
         },
       },

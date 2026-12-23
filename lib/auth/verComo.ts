@@ -94,7 +94,8 @@ async function resolverContextoUsuario(): Promise<ContextoUsuario> {
     // Sin usuarioId: la simulación no debe heredar las excepciones
     // personales del admin real, solo lo que le tocaría al puesto.
     const permisos = await resolverPermisos(getSupabaseServer(), verComo, puesto)
-    efectivo = { ...real, departamento: verComo, puesto, nivel_acceso: nivel, permisos }
+    // Al simular un área se ve lo mismo que vería esa gente: también se apagan los módulos «en desarrollo».
+    efectivo = { ...real, departamento: verComo, puesto, nivel_acceso: nivel, permisos, modulos_apagados: real.modulos_en_desarrollo ?? [] }
   }
 
   return { real, efectivo, puedeSimular, verComo, verComoPuesto }

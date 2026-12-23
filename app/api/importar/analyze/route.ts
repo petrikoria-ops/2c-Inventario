@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { classifyByRules } from '@/lib/importar/categorias-map'
-import { requireCrear } from '@/lib/auth/permisos.server'
+import { requireCrear, requireActivo } from '@/lib/auth/permisos.server'
 
 export const dynamic = 'force-dynamic'
 
@@ -82,6 +82,8 @@ async function nextSku(prefix: string, sb: ReturnType<typeof getSupabaseServer>)
 
 // ─── Endpoint ────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
+  const apagado = await requireActivo('importar')
+  if (apagado) return apagado
   const { type, rows } = (await req.json()) as {
     type: 'materiales' | 'herramientas'
     rows: Record<string, any>[]

@@ -1,6 +1,6 @@
 'use client'
 import { useMemo } from 'react'
-import Link from 'next/link'
+import Link from '@/components/proyectos/EnlaceObra'
 import { CalendarClock } from 'lucide-react'
 import { fechaCorta } from '@/lib/utils'
 import {

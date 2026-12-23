@@ -3,6 +3,7 @@ import { getSupabaseServer } from '@/lib/supabase/server'
 import { fetchAllMateriales } from '@/lib/supabase/fetchAll'
 import { estaBajoMinimo, escapeOrFilterValue } from '@/lib/utils'
 import { logError } from '@/lib/errors/logError'
+import { requireActivo } from '@/lib/auth/permisos.server'
 
 export const dynamic = 'force-dynamic'
 
@@ -263,6 +264,8 @@ function fallbackMensaje(intent: Intent, result: QueryResult): string {
 
 // ── POST handler ──────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
+  const apagado = await requireActivo('agente')
+  if (apagado) return apagado
   const { pregunta } = await req.json()
   if (!pregunta?.trim()) return NextResponse.json({ error: 'Pregunta vacía' }, { status: 400 })
 

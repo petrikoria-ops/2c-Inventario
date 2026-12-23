@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
-import { getPerfil, puedeAsignarTareas } from '@/lib/auth/permisos.server'
+import { getPerfil, puedeAsignarTareas, requireActivo } from '@/lib/auth/permisos.server'
 import { NOMBRE_MODULO, type Modulo } from '@/lib/auth/permisos'
 import { sendMail } from '@/lib/email/sendMail'
 import { respuestaError } from '@/lib/errors/respuestaError'
@@ -15,6 +15,8 @@ const MODULOS_TAREA = ['pruebas_alimentadores', 'verificacion_ric', 'prevencion_
 // de INSERT en `tareas_asignadas` (mi_puede_asignar_tareas()), esto es
 // para devolver un error entendible en vez de una violación de RLS cruda.
 export async function POST(req: NextRequest) {
+  const apagado = await requireActivo('itinerario')
+  if (apagado) return apagado
   const perfil = await getPerfil()
   if (!perfil) return NextResponse.json({ error: 'No autorizado.' }, { status: 401 })
   if (!puedeAsignarTareas(perfil)) {

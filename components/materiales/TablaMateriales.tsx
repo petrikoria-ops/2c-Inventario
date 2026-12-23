@@ -24,6 +24,8 @@ interface Props {
    * ver puedeVerPrecios() en lib/auth/permisos.ts. El servidor ya manda
    * precio_unitario en 0 si es false, esto solo controla qué se pinta. */
   verPrecios?: boolean
+  /** Filtro de stock con el que abre la tabla ('bajo' = bajo el mínimo). */
+  stockInicial?: '' | 'ok' | 'bajo' | 'cero'
 }
 
 type SortField = 'codigo' | 'descripcion' | 'categoria' | 'stock' | 'precio'
@@ -31,7 +33,7 @@ type SortDir   = 'asc' | 'desc'
 
 const UNIDADES = ['UN', 'MT', 'ML', 'KG', 'JGO', 'RLL', 'PAR']
 
-export default function TablaMateriales({ initialData, categorias, proveedores, proyectos, editable = true, verPrecios = true }: Props) {
+export default function TablaMateriales({ initialData, categorias, proveedores, proyectos, editable = true, verPrecios = true, stockInicial = '' }: Props) {
   const router      = useRouter()
   const { showToast } = useToast()
 
@@ -51,7 +53,7 @@ export default function TablaMateriales({ initialData, categorias, proveedores, 
   const [catFiltro,   setCatFiltro]   = useState('')
   const [provFiltro,  setProvFiltro]  = useState('')
   const [ubicFiltro,  setUbicFiltro]  = useState('')
-  const [stockEstado, setStockEstado] = useState('')
+  const [stockEstado, setStockEstado] = useState<string>(stockInicial)
   const [stockDesde,  setStockDesde]  = useState('')
   const [stockHasta,  setStockHasta]  = useState('')
   const [precioDesde, setPrecioDesde] = useState('')

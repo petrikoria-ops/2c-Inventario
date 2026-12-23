@@ -2,6 +2,7 @@ import { getSupabaseServer } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { requireModificar } from '@/lib/auth/permisos.server'
 import { respuestaError } from '@/lib/errors/respuestaError'
+import { registrarStockInicial } from '@/lib/inventario/stockInicial'
 
 export const dynamic = 'force-dynamic'
 
@@ -67,6 +68,7 @@ export async function POST(req: Request) {
   const toInsert: any[] = []
   const toUpdate: any[] = []
   const errors:   { codigo: string; error: string }[] = []
+  const stockInicial = new Map<string, number>()
 
   for (const row of rows) {
     if (!row.codigo || !row.descripcion) {
@@ -106,7 +108,9 @@ export async function POST(req: Request) {
       }
       toUpdate.push(base)
     } else {
-      base.stock_actual = Number(row.stock_actual) || 0
+      const inicial = Math.max(Number(row.stock_actual) || 0, 0)
+      if (inicial > 0) stockInicial.set(base.codigo, inicial)
+      base.stock_actual = 0   // el stock inicial entra como movimiento (registrar_movimiento), no escrito directo
       toInsert.push(base)
     }
   }
@@ -119,6 +123,7 @@ export async function POST(req: Request) {
       return await respuestaError(errIns, 'app/api/materiales/upsert/route.ts')
     }
     added = toInsert.length
+    if (stockInicial.size) errors.push(...await registrarStockInicial(sb, stockInicial, 'Stock inicial (importación)'))
   }
 
   // 5. Upsert existentes (ON CONFLICT codigo DO UPDATE)

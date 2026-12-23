@@ -8,18 +8,19 @@ import {
   Package, Wrench, ArrowUpDown, Upload, PackageOpen, Handshake, HardHat, Users, Bot,
   ClipboardList, Building2, ShoppingCart, ListChecks, ShieldCheck, ShieldAlert, Zap,
   Calculator, CheckSquare, Tag, Menu, X, LogOut, UserCog, AlertOctagon, ChevronDown,
-  ClipboardCheck, Truck, RotateCcw, Camera,
+  ClipboardCheck, Truck, RotateCcw, Camera, Clock, ToggleRight, MapPin,
 } from 'lucide-react'
 import { getSupabaseBrowser } from '@/lib/supabase/client'
 import { puedeVer, type Perfil, type Modulo, type Departamento } from '@/lib/auth/permisos'
 import { getDeptConfig } from '@/lib/departamentos/config'
+import { funcionDeRuta, estaApagada } from '@/lib/modulos/catalogo'
 import { usePresence } from '@/contexts/PresenceContext'
 import VerComoSelector from './VerComoSelector'
 import ConectadosDropdown from '@/components/mensajeria/ConectadosDropdown'
 import type { LucideIcon } from 'lucide-react'
 import type { PerfilDirectorio } from '@/types'
 
-interface NavLink  { href: string; Icon: LucideIcon; label: string; modulo?: Modulo; badge?: number }
+interface NavLink  { href: string; Icon: LucideIcon; label: string; modulo?: Modulo; badge?: number; enDesarrollo?: boolean }
 interface NavGroup { section: string; links: NavLink[] }
 
 // Iniciales para el avatar del usuario con sesión iniciada (ej. "Ana Torres" → "AT").
@@ -55,6 +56,7 @@ const NAV: NavGroup[] = [
       { href: '/herramientas', Icon: Wrench,      label: 'Herramientas', modulo: 'herramientas' },
       { href: '/movimientos',  Icon: ArrowUpDown, label: 'Movimientos',  modulo: 'movimientos' },
       { href: '/importar',     Icon: Upload,      label: 'Importar',     modulo: 'materiales' },
+      { href: '/ubicaciones',  Icon: MapPin,      label: 'Ubicaciones',  modulo: 'materiales' },
     ],
   },
   {
@@ -88,7 +90,7 @@ const NAV: NavGroup[] = [
     links: [
       { href: '/recursos',  Icon: Calculator,  label: 'Recursos técnicos', modulo: 'recursos_tecnicos' },
       { href: '/checklist', Icon: CheckSquare, label: 'Checklist tablero', modulo: 'checklist' },
-      { href: '/etiquetas', Icon: Tag,         label: 'Etiquetas de obra', modulo: 'etiquetas' },
+      { href: '/etiquetas', Icon: Tag,         label: 'Etiquetas',         modulo: 'etiquetas' },
       { href: '/agente',    Icon: Bot,         label: 'Agente IA',         modulo: 'agente' },
     ],
   },
@@ -126,22 +128,32 @@ export function SidebarContent({ perfil, puedeSimular = false, verComo = null, v
   const { noLeidos, tareasPendientes } = usePresence()
   const BADGES: Record<string, number> = { '/mensajes': noLeidos, '/itinerario': tareasPendientes }
 
-  const grupos = NAV
+  // Interruptor por módulo: lo «en desarrollo» no aparece para los usuarios (solo una línea «Próximamente»);
+  // el Administrador de software lo ve con la etiqueta «En desarrollo».
+  const apagado = (l: NavLink) => estaApagada(perfil, funcionDeRuta(l.href)) || (!!l.modulo && estaApagada(perfil, l.modulo))
+  const hayProximamente = NAV.some(g => g.links.some(apagado))
+  const enDesarrollo = (l: NavLink) => !!perfil?.modulos_en_desarrollo && (
+    perfil.modulos_en_desarrollo.includes(funcionDeRuta(l.href) ?? '') || (!!l.modulo && perfil.modulos_en_desarrollo.includes(l.modulo)))
+
+  const visibles: NavGroup[] = NAV
     .map(g => ({
       ...g,
       links: g.links
+        .filter(l => !apagado(l))
         .filter(l => !l.modulo || !perfil || puedeVer(perfil, l.modulo))
+        .map(l => ({ ...l, enDesarrollo: enDesarrollo(l) }))
         .map(l => l.href in BADGES ? { ...l, badge: BADGES[l.href] || undefined } : l),
     }))
     .filter(g => g.links.length > 0)
-    .concat(esAdmin ? [{
+  const grupos: NavGroup[] = esAdmin ? [...visibles, {
       section: 'Administración',
       links: [
         { href: '/admin/solicitudes', Icon: UserCog, label: 'Gestión de usuarios' },
         { href: '/admin/permisos', Icon: ShieldCheck, label: 'Permisos' },
+        ...(perfil?.nivel_acceso === 'admin_software' ? [{ href: '/admin/modulos', Icon: ToggleRight, label: 'Módulos' }] : []),
         { href: '/admin/errors', Icon: AlertOctagon, label: 'Log de errores', badge: erroresPendientes || undefined },
       ],
-    }] : [])
+    }] : visibles
 
   const esLinkActivo = (href: string) => pathname === href || (href !== '/' && pathname.startsWith(href))
   // La sección de la página actual va siempre abierta, aunque el usuario
@@ -235,13 +247,14 @@ export function SidebarContent({ perfil, puedeSimular = false, verComo = null, v
                     {group.section}
                   </div>
                 )}
-                {abierta && group.links.map(({ href, Icon, label, badge }) => {
+                {abierta && group.links.map(({ href, Icon, label, badge, enDesarrollo: enDev }) => {
                   const active = esLinkActivo(href)
                   return (
                     <Link key={href} href={href} onClick={onNav}
                       className={`nav-link ${active ? 'active' : ''}`}>
                       <Icon size={15} strokeWidth={2} className="flex-shrink-0" />
                       <span className="flex-1">{label}</span>
+                      {enDev && <span className="text-[9px] uppercase tracking-wide rounded px-1 py-0.5" style={{ background: 'rgba(240,192,0,.18)', color: '#F0C000' }}>En desarrollo</span>}
                       {!!badge && <span className="badge badge-red text-[10px] px-1.5">{badge}</span>}
                     </Link>
                   )
@@ -249,6 +262,11 @@ export function SidebarContent({ perfil, puedeSimular = false, verComo = null, v
               </div>
             )
           })}
+          {hayProximamente && (
+            <div className="flex items-center gap-2 px-4 py-2 mt-2 text-[12px]" style={{ color: '#6B7480' }}>
+              <Clock size={13} className="flex-shrink-0" /> Próximamente
+            </div>
+          )}
         </nav>
         <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-6"
           style={{ background: 'linear-gradient(to bottom, transparent, #2E333A)' }} />

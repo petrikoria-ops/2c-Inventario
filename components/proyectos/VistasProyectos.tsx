@@ -9,6 +9,7 @@ import { BadgeEstadoProy } from '@/components/ui/Badge'
 import { clp, fechaCorta, num, cn } from '@/lib/utils'
 import { useToast } from '@/contexts/ToastContext'
 import TableroProyectos from '@/components/proyectos/TableroProyectos'
+import { DetalleObraContext } from '@/components/proyectos/EnlaceObra'
 import CalendarioProyectos from '@/components/proyectos/CalendarioProyectos'
 import RowActions from '@/components/ui/RowActions'
 import { ESTADOS_PROY, ESTADO_PROY, type EstadoProy } from '@/lib/proyectos/estados'
@@ -40,7 +41,7 @@ const calcCosto = (movs: unknown): number =>
 // Tablero (kanban por estado) y Calendario (por fecha de entrega). La búsqueda
 // aplica a todas; el filtro por estado aplica a Tabla y Calendario (en Tablero
 // sobra, porque las columnas YA son los estados). Reemplaza a TablaProyectos.
-export default function VistasProyectos({ initialData, editable = true }: { initialData: Proyecto[]; editable?: boolean }) {
+export default function VistasProyectos({ initialData, editable = true, verDetalleObra = true }: { initialData: Proyecto[]; editable?: boolean; verDetalleObra?: boolean }) {
   const { showToast } = useToast()
   const [items, setItems]       = useState<Proyecto[]>(initialData)
   const [q, setQ]               = useState('')
@@ -123,7 +124,7 @@ export default function VistasProyectos({ initialData, editable = true }: { init
   }, [items, showToast])
 
   return (
-    <>
+    <DetalleObraContext.Provider value={verDetalleObra}>
       <div className="panel">
         <div className="panel-header">
           <ClipboardList size={14} style={{ color: 'var(--n-500)', flexShrink: 0 }} />
@@ -189,9 +190,9 @@ export default function VistasProyectos({ initialData, editable = true }: { init
                     <td className="td-r font-medium text-slate-700">{clp(calcCosto(p.costo_total))}</td>
                     <td className="td">
                       <RowActions actions={[
-                        { label: 'Ver obra', Icon: Building2, href: `/proyectos/${p.id}` },
+                        { label: 'Ver obra', Icon: Building2, href: `/proyectos/${p.id}`, hidden: !verDetalleObra },
                         { label: 'Ver movimientos', Icon: ScrollText, onClick: () => verDetalle(p) },
-                        { label: 'Factibilidad', Icon: ClipboardCheck, href: `/proyectos/${p.id}/factibilidad` },
+                        { label: 'Factibilidad', Icon: ClipboardCheck, href: `/proyectos/${p.id}/factibilidad`, hidden: !verDetalleObra },
                         { label: 'Editar', Icon: Pencil, hidden: !editable, onClick: () => { setEditando({ ...p }); setModalOpen(true) } },
                         { label: 'Eliminar', Icon: Trash2, danger: true, hidden: !editable, onClick: () => eliminar(p) },
                       ]} />
@@ -272,6 +273,6 @@ export default function VistasProyectos({ initialData, editable = true }: { init
           </>
         )}
       </Modal>
-    </>
+    </DetalleObraContext.Provider>
   )
 }

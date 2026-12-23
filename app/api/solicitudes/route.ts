@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
-import { requireCrear } from '@/lib/auth/permisos.server'
+import { requireCrear, requireActivo } from '@/lib/auth/permisos.server'
 import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
+  const apagado = await requireActivo('compras')
+  if (apagado) return apagado
   const sb = getSupabaseServer()
   // Intenta traer la obra vinculada (proyecto_id, migration_solicitudes_proyecto_fk.sql).
   // Si esa migración todavía no corrió en esta base, el embed de `proyectos`

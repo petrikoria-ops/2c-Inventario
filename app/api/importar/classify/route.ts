@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { VALID_CATEGORIES } from '@/lib/importar/categorias-map'
-import { getPerfil, requireCrear } from '@/lib/auth/permisos.server'
+import { getPerfil, requireCrear, requireActivo } from '@/lib/auth/permisos.server'
 
 export const dynamic = 'force-dynamic'
 
@@ -151,6 +151,8 @@ async function callGroqBatch(
 // (primeros caracteres) y gasta cupo real de la cuenta de Groq en cada
 // llamada — antes no exigía sesión (AUD-018).
 export async function GET() {
+  const apagado = await requireActivo('importar')
+  if (apagado) return apagado
   const perfil = await getPerfil()
   if (!perfil || (perfil.nivel_acceso !== 'admin_software' && perfil.nivel_acceso !== 'master')) {
     return NextResponse.json({ error: 'No autorizado.' }, { status: 403 })
@@ -216,6 +218,8 @@ export async function GET() {
 
 // ── Endpoint principal — un lote por llamada (batching en el cliente) ──
 export async function POST(req: NextRequest) {
+  const apagado = await requireActivo('importar')
+  if (apagado) return apagado
   const denegado = await requireCrear('materiales')
   if (denegado) return denegado
 

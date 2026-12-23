@@ -18,7 +18,8 @@ import WidgetOficinaTecnica from '@/components/hub/WidgetOficinaTecnica'
 import WidgetPrevencion from '@/components/hub/WidgetPrevencion'
 import WidgetRRHH from '@/components/hub/WidgetRRHH'
 import WidgetDirectiva from '@/components/hub/WidgetDirectiva'
-import { AlertTriangle, ArrowRight } from 'lucide-react'
+import { funcionDeRuta, estaApagada } from '@/lib/modulos/catalogo'
+import { AlertTriangle, ArrowRight, Clock } from 'lucide-react'
 
 export const dynamic    = 'force-dynamic'
 export const revalidate = 0
@@ -35,8 +36,9 @@ const WIDGETS: Record<Departamento, WidgetComponent | null> = {
   admin_software: null,
 }
 
+// La hora se toma en Chile: el servidor (Vercel) corre en UTC y `getHours()` daba «Buenas tardes» a las 9 de la mañana.
 function saludoSegunHora(): string {
-  const h = new Date().getHours()
+  const h = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'America/Santiago' }).format(new Date())) % 24
   if (h < 12) return 'Buenos días'
   if (h < 20) return 'Buenas tardes'
   return 'Buenas noches'
@@ -60,15 +62,20 @@ export default async function HomePage() {
   const departamentoMostrado = perfilEfectivo?.departamento as Departamento | undefined
   const cfg = getDeptConfig(departamentoMostrado, perfilEfectivo?.puesto)
 
-  const alertas = materiales.filter(m => estaBajoMinimo(m.stock_actual, m.stock_minimo)).length
 
   // Filtrado por permisos del perfil efectivo
   const verModulo = (modulo: Parameters<typeof puedeVer>[1]) => !perfilEfectivo || puedeVer(perfilEfectivo, modulo)
-  const acciones = cfg.acciones.filter(a => verModulo(a.modulo))
+  const alertas = verModulo('materiales') ? materiales.filter(m => estaBajoMinimo(m.stock_actual, m.stock_minimo)).length : 0
+
+  // Interruptor por módulo: el Inicio no muestra accesos ni alertas de lo que está «en desarrollo».
+  const activa = (clave: string) => !estaApagada(perfilEfectivo, clave)
+  const acciones = cfg.acciones.filter(a => verModulo(a.modulo) && activa(funcionDeRuta(a.href) ?? ''))
+  const hayProximamente = !!perfilEfectivo?.modulos_apagados?.length
+  const verPulso = activa('metricas')   // resumen del día y panel del área (mezclan datos de varios módulos)
 
   const Widget = departamentoMostrado ? WIDGETS[departamentoMostrado] : null
 
-  const fecha = new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })
+  const fecha = new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Santiago' })
   const primerNombre = perfil?.nombre_completo?.trim().split(/\s+/)[0]
   const saludo = primerNombre ? `${saludoSegunHora()}, ${primerNombre}` : saludoSegunHora()
   const rol = perfil
@@ -109,16 +116,20 @@ export default async function HomePage() {
 
       {/* Mis tareas y vencimientos — lo asignado al usuario real, arriba del
           pulso general. No renderiza nada si no hay tareas por atender. */}
-      <Suspense fallback={null}>
-        <MisTareas perfilId={perfil?.id} />
-      </Suspense>
+      {activa('itinerario') && (
+        <Suspense fallback={null}>
+          <MisTareas perfilId={perfil?.id} />
+        </Suspense>
+      )}
 
       {/* Resumen ejecutivo del día — único bloque de pulso, KPIs, avances y
           alertas del día. Streameado aparte con Suspense para no bloquear el
           resto del inicio. */}
-      <Suspense fallback={<ResumenEjecutivoDiaSkeleton />}>
-        <ResumenEjecutivoDia perfil={perfilEfectivo} acento={cfg.acento} materiales={materiales} />
-      </Suspense>
+      {verPulso && (
+        <Suspense fallback={<ResumenEjecutivoDiaSkeleton />}>
+          <ResumenEjecutivoDia perfil={perfilEfectivo} acento={cfg.acento} materiales={materiales} />
+        </Suspense>
+      )}
 
       {/* Acciones rápidas — el "listo para resolver" del área (solo verbos del
           día; el catálogo completo vive en la barra lateral, no se repite aquí). */}
@@ -162,13 +173,19 @@ export default async function HomePage() {
       )}
 
       {/* Panel en vivo del departamento */}
-      {Widget && (
+      {Widget && verPulso && (
         <Reveal className="mb-9">
           <h2 className="seccion-label" style={{ '--seccion-acento': cfg.acento } as React.CSSProperties}>
             <span className="dot" /> Tu panel de {cfg.nombre} en vivo
           </h2>
           <Widget materiales={materiales} />
         </Reveal>
+      )}
+
+      {hayProximamente && (
+        <p className="flex items-center gap-2 text-sm text-brand-n500">
+          <Clock size={14} /> Próximamente
+        </p>
       )}
     </div>
   )

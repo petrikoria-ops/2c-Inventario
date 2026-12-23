@@ -1,6 +1,6 @@
 'use client'
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/proyectos/EnlaceObra'
 import { ChevronLeft, ChevronRight, CalendarOff } from 'lucide-react'
 import { fechaCorta } from '@/lib/utils'
 import { BadgeEstadoProy } from '@/components/ui/Badge'

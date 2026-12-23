@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
-import { requireModificar, requireEliminar } from '@/lib/auth/permisos.server'
+import { requireModificar, requireEliminar, requireActivo } from '@/lib/auth/permisos.server'
 import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
@@ -8,6 +8,8 @@ export const dynamic = 'force-dynamic'
 type Ctx = { params: { id: string } }
 
 export async function GET(_: NextRequest, { params }: Ctx) {
+  const apagado = await requireActivo('tableros')
+  if (apagado) return apagado
   const sb = getSupabaseServer()
   const { data, error } = await sb
     .from('tableros')

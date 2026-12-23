@@ -3,6 +3,7 @@ import { getSupabaseServer } from '@/lib/supabase/server'
 import { estaBajoMinimo, escapeOrFilterValue } from '@/lib/utils'
 import { getPerfil, requireCrear, puedeVerPrecios } from '@/lib/auth/permisos.server'
 import { respuestaError } from '@/lib/errors/respuestaError'
+import { registrarStockInicial } from '@/lib/inventario/stockInicial'
 
 export const dynamic = 'force-dynamic'
 
@@ -97,11 +98,25 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // Solo estas columnas se aceptan al crear (antes se insertaba el cuerpo completo, con cualquier campo).
+  // El stock inicial NO se escribe directo: el material nace en 0 y la existencia entra como movimiento.
+  const permitidas = ['codigo', 'descripcion', 'categoria_id', 'unidad', 'stock_minimo', 'ubicacion', 'precio_unitario', 'proveedor_id', 'codigo_barras', 'notas'] as const
+  const fila: Record<string, unknown> = {}
+  for (const k of permitidas) if (k in body) fila[k] = body[k]
+  const inicial = Math.max(Number(body.stock_actual) || 0, 0)
+
   const { error, data } = await sb
     .from('materiales')
-    .insert(body)
+    .insert({ ...fila, stock_actual: 0 })
     .select('*,categorias(id,nombre,color),proveedores(id,nombre)')
     .single()
   if (error) return await respuestaError(error, 'app/api/materiales/route.ts')
+
+  if (inicial > 0) {
+    const fallos = await registrarStockInicial(sb, new Map([[data.codigo as string, inicial]]))
+    if (fallos.length) return NextResponse.json({ ...data, aviso: fallos[0].error }, { status: 201 })
+    const { data: actualizado } = await sb.from('materiales').select('*,categorias(id,nombre,color),proveedores(id,nombre)').eq('id', data.id).single()
+    return NextResponse.json(actualizado ?? data, { status: 201 })
+  }
   return NextResponse.json(data, { status: 201 })
 }

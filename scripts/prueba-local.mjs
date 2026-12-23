@@ -128,6 +128,16 @@ const rpc = (q, a = [], uid = operador) => t.como(uid, () => sql(q, a));
   ok(e2?.code === '42501', 'un anónimo no puede pedir folios (42501)');
   const e3 = await fallo(() => rpc(`select * from folio_contadores`));
   ok(e3?.code === '42501', 'la tabla de contadores no se lee con sesión de usuario (42501)');
+
+  // PB (pedidos a bodega) y SA (ajustes): antes «filas del año + 1» en la ruta
+  const pb1 = (await rpc(`select siguiente_folio('PB') f`)).rows[0].f;
+  ok(pb1 === `PB-${anio}-001`, `primer folio PB del año: ${pb1}`);
+  await sql(`insert into pedidos_bodega (numero, solicitante_nombre, estado) values ($1, 'x', 'pendiente')`, [`PB-${anio}-002`]);
+  const pb2 = (await rpc(`select siguiente_folio('PB') f`)).rows[0].f;
+  ok(pb2 === `PB-${anio}-003`, `PB salta el folio ocupado a mano (002): ${pb2}`);
+  const sa = await Promise.all(Array.from({ length: 20 }, () => rpc(`select siguiente_folio('SA') f`)));
+  const fsa = sa.map((r) => r.rows[0].f);
+  ok(new Set(fsa).size === 20 && fsa.includes(`SA-${anio}-001`) && fsa.includes(`SA-${anio}-020`), '20 folios SA «a la vez» son distintos y consecutivos');
 }
 
 console.log('\nStock');
@@ -407,6 +417,108 @@ console.log('\nPreferencias de vista — RLS por usuario');
   ok((await t.codigo(() => t.como(ana, () => sql(`update preferencias_usuario set usuario_id = $1 where usuario_id = $2`, [beto, ana])))) === '42501', 'no se puede reasignar la fila a otro usuario → 42501');
   ok((await t.codigo(() => t.como(ana, () => sql(`delete from preferencias_usuario where usuario_id = $1`, [ana])))) === '42501', 'los usuarios no borran preferencias → 42501');
   ok((await t.codigo(() => t.como(null, () => sql(`select 1 from preferencias_usuario`)))) === '42501', 'sin sesión no se lee nada → 42501');
+}
+
+// ── Interruptor por módulo (bodega, fase 1) ──────────────────────────────────────────────────────
+console.log('\nMódulos — interruptor «Próximamente»');
+{
+  const { FUNCIONALIDADES, resolverEstados, enDesarrollo, funcionDeRuta, estaApagada, esClaveFuncionalidad } = await import('../lib/modulos/catalogo.ts');
+  const { puedeVer, puedeCrear, puedeModificar } = await import('../lib/auth/permisos.ts');
+  const ana = await t.usuario('maestro', NEG);
+  const svc = (q, a) => t.como(null, () => sql(q, a), 'service_role');
+
+  const filas = (await t.como(ana, () => sql(`select clave, estado from modulos_estado`))).rows;
+  ok(filas.length === FUNCIONALIDADES.length, `la siembra trae las ${FUNCIONALIDADES.length} funcionalidades del catálogo`);
+  ok(filas.every((f) => resolverEstados([])[f.clave] === f.estado), 'el estado sembrado coincide con el `defecto` del catálogo');
+  ok(new Set(FUNCIONALIDADES.map((f) => f.clave)).size === FUNCIONALIDADES.length, 'no hay claves repetidas en el catálogo');
+  ok((await t.codigo(() => t.como(ana, () => sql(`update modulos_estado set estado = 'activo' where clave = 'compras'`)))) === '42501', 'un usuario no puede cambiar el estado con su sesión → 42501');
+  ok((await t.codigo(() => t.como(ana, () => sql(`insert into modulos_estado (clave, estado) values ('x', 'activo')`)))) === '42501', 'ni crear claves → 42501');
+  ok((await t.codigo(() => t.como(null, () => sql(`select 1 from modulos_estado`)))) === '42501', 'sin sesión no se lee → 42501');
+  ok((await t.codigo(() => svc(`update modulos_estado set estado = 'roto' where clave = 'compras'`))) === '23514', 'un estado fuera de activo/en_desarrollo → 23514');
+  await svc(`update modulos_estado set estado = 'activo', actualizado_en = '2000-01-01' where clave = 'compras'`);
+  const c = (await svc(`select estado, actualizado_en > '2020-01-01' as sellada from modulos_estado where clave = 'compras'`)).rows[0];
+  ok(c.estado === 'activo' && c.sellada === true, 'el servidor cambia el estado y se sella la fecha');
+  await svc(`update modulos_estado set estado = 'en_desarrollo' where clave = 'compras'`);
+
+  // Lógica pura
+  const est = resolverEstados([{ clave: 'compras', estado: 'activo' }, { clave: 'no_existe', estado: 'activo' }, { clave: 'conteo', estado: 'raro' }]);
+  ok(est.compras === 'activo' && est.conteo === 'en_desarrollo' && !('no_existe' in est), 'resolverEstados ignora claves desconocidas y estados inválidos');
+  ok(enDesarrollo(resolverEstados(null)).includes('trabajadores') && !enDesarrollo(resolverEstados(null)).includes('materiales'), 'por defecto: materiales activo, trabajadores en desarrollo');
+  const activos = FUNCIONALIDADES.filter((f) => f.defecto === 'activo').map((f) => f.clave).sort().join(',');
+  ok(activos === 'despachos,etiquetas,importar,materiales,movimientos,pedidos_bodega,proyectos,solicitudes_ajuste,ubicaciones', 'activos por defecto = alcance autorizado por el jefe: ' + activos);
+  const rutas = { '/': null, '/materiales': 'materiales', '/proyectos': 'proyectos', '/proyectos/7': 'proyectos_detalle', '/solicitudes-ajuste': 'solicitudes_ajuste', '/solicitudes/nueva': 'compras',
+    '/herramientas/entregar': 'herramientas_entrega', '/herramientas': 'herramientas', '/entregas/nueva': 'entrega_mano', '/salidas/nueva': 'despachos', '/checklist-drs': 'checklist_drs', '/checklist': 'checklist', '/mi-cuenta': null, '/admin/modulos': null };
+  ok(Object.entries(rutas).every(([r, k]) => funcionDeRuta(r) === k), 'cada ruta cae en su funcionalidad (prefijo más largo gana)');
+  ok(FUNCIONALIDADES.every((f) => esClaveFuncionalidad(f.clave)) && !esClaveFuncionalidad('hack'), 'esClaveFuncionalidad valida contra el catálogo');
+  const base = { id: 'u', nombre_completo: 'x', email: 'x@x.cl', departamento: 'bodega', puesto: 'Bodeguero', nivel_acceso: 'maestro', activo: true, puede_enviar_mensajes: false, puede_asignar_tareas: false,
+    sec_licencia_numero: null, sec_licencia_clase: null, sec_licencia_vencimiento: null, permisos: { compras: { ver: true, crear: true, modificar: true, eliminar: true } } };
+  ok(puedeVer(base, 'compras') && puedeCrear(base, 'compras'), 'sin interruptor, el permiso del puesto manda como siempre');
+  const apag = { ...base, modulos_apagados: ['compras'] };
+  ok(!puedeVer(apag, 'compras') && !puedeCrear(apag, 'compras') && !puedeModificar(apag, 'compras'), 'módulo en desarrollo: sin ver/crear/modificar aunque el puesto lo tenga');
+  ok(!puedeVer({ ...apag, nivel_acceso: 'master' }, 'compras'), 'tampoco para Gerencia (master)');
+  ok(puedeVer({ ...apag, nivel_acceso: 'admin_software', modulos_apagados: [] }, 'compras'), 'el Administrador de software lo ve (su lista de apagados va vacía)');
+  ok(estaApagada(apag, 'compras') && !estaApagada(apag, 'materiales') && !estaApagada(apag, null) && !estaApagada(null, 'compras'), 'estaApagada');
+}
+
+// ── Lugares y ubicaciones (bodega, fase 1) ───────────────────────────────────────────────────────
+console.log('\nUbicaciones — código fijo y quién las gestiona');
+{
+  const encargado = await t.usuario('administrador', { departamento: 'bodega', puesto: 'Encargado de bodega' });
+  const ayudante  = await t.usuario('modificador',   { departamento: 'bodega', puesto: 'Ayudante de encargado' });
+  const bodeguero = await t.usuario('maestro',       { departamento: 'bodega', puesto: 'Bodeguero' });
+  const oficina   = await t.usuario('administrador', { departamento: 'oficina_tecnica', puesto: 'Jefe de oficina técnica' });
+  const dueno     = await t.usuario('master',        { departamento: 'directiva', puesto: 'Gerente' });
+  const svc = (q, a) => t.como(null, () => sql(q, a), 'service_role');
+
+  const lug = (await t.como(bodeguero, () => sql(`select nombre, tipo from lugares order by id`))).rows;
+  ok(lug.map((l) => l.nombre).join('|') === 'Bodega|Oficina Central|Taller de tableros', 'lugares sembrados: Bodega, Oficina Central, Taller de tableros');
+  const bodegaId = (await svc(`select id from lugares where nombre = 'Bodega'`)).rows[0].id;
+
+  ok((await t.codigo(() => t.como(bodeguero, () => sql(`insert into ubicaciones (lugar_id, codigo) values ($1, 'A-01-01')`, [bodegaId])))) === '42501', 'un Bodeguero no crea ubicaciones → 42501');
+  ok((await t.codigo(() => t.como(oficina, () => sql(`insert into ubicaciones (lugar_id, codigo) values ($1, 'A-01-01')`, [bodegaId])))) === '42501', 'tampoco otro departamento → 42501');
+  const u1 = await t.como(encargado, () => sql(`insert into ubicaciones (lugar_id, codigo, nombre) values ($1, 'A-02-03', 'Cables 2,5 mm') returning id, codigo, nombre`, [bodegaId]));
+  ok(u1.rows[0]?.codigo === 'A-02-03', 'el Encargado de bodega crea una ubicación con su código');
+  const u2 = await t.como(ayudante, () => sql(`insert into ubicaciones (lugar_id, codigo) values ($1, 'B-01') returning id`, [bodegaId]));
+  ok(u2.rows.length === 1, 'el Ayudante de encargado también');
+  await t.como(dueno, () => sql(`insert into ubicaciones (lugar_id, codigo) values ($1, 'C-01')`, [bodegaId]));
+
+  ok((await t.codigo(() => t.como(encargado, () => sql(`insert into ubicaciones (lugar_id, codigo) values ($1, 'A-02-03')`, [bodegaId])))) === '23505', 'código repetido → 23505');
+  ok((await t.codigo(() => t.como(encargado, () => sql(`insert into ubicaciones (lugar_id, codigo) values ($1, 'a 02')`, [bodegaId])))) === '23514', 'código con minúsculas o espacios → 23514');
+  ok((await t.codigo(() => t.como(encargado, () => sql(`insert into ubicaciones (lugar_id, codigo, nombre) values ($1, 'D-01', '')`, [bodegaId])))) === '23514', 'nombre vacío → 23514');
+
+  const ren = await t.como(encargado, () => sql(`update ubicaciones set nombre = 'Cables y alambres' where id = $1 returning nombre`, [u1.rows[0].id]));
+  ok(ren.rows[0]?.nombre === 'Cables y alambres', 'el nombre se puede editar');
+  ok((await t.codigo(() => t.como(encargado, () => sql(`update ubicaciones set codigo = 'Z-99' where id = $1`, [u1.rows[0].id])))) === '42501', 'el código no se cambia con la sesión → 42501');
+  ok((await t.codigo(() => svc(`update ubicaciones set codigo = 'Z-99' where id = $1`, [u1.rows[0].id]))) === 'P0001', 'ni con la llave de servicio (trigger) → P0001');
+  const ajena = await t.como(bodeguero, () => sql(`update ubicaciones set nombre = 'hack' where id = $1 returning id`, [u1.rows[0].id]));
+  ok(ajena.rows.length === 0, 'un Bodeguero no edita (0 filas)');
+  ok((await t.codigo(() => t.como(encargado, () => sql(`delete from ubicaciones where id = $1`, [u1.rows[0].id])))) === '42501', 'nadie borra con su sesión → 42501');
+  await t.como(encargado, () => sql(`update ubicaciones set activo = false where id = $1`, [u2.rows[0].id]));
+  ok((await t.como(bodeguero, () => sql(`select id from ubicaciones where activo`))).rows.length === 2, 'desactivar oculta de las activas sin borrar');
+
+  const veh = await t.como(encargado, () => sql(`insert into lugares (nombre, tipo) values ('Camioneta KJ-12-34', 'vehiculo') returning id`));
+  ok(veh.rows.length === 1, 'se agrega un vehículo como lugar');
+  ok((await t.codigo(() => t.como(bodeguero, () => sql(`insert into lugares (nombre, tipo) values ('Otro', 'otro')`)))) === '42501', 'un Bodeguero no crea lugares → 42501');
+  ok((await t.codigo(() => t.como(encargado, () => sql(`insert into lugares (nombre, tipo) values ('bodega', 'raro')`)))) === '23514', 'tipo de lugar inválido → 23514');
+  ok((await t.codigo(() => t.como(null, () => sql(`select 1 from ubicaciones`)))) === '42501', 'sin sesión no se lee → 42501');
+}
+
+// ── Códigos de ubicación y QR (bodega, fase 1) ────────────────────────────────────────────────────
+console.log('\nCódigos y QR — lectura y formato');
+{
+  const { normalizarCodigo, codigoValido, contenidoQr, leerCodigoEscaneado, parsearListaUbicaciones } = await import('../lib/ubicaciones.ts');
+  ok(normalizarCodigo('  a 02 03 ') === 'A-02-03' && codigoValido('A-02-03'), 'normalizarCodigo: mayúsculas y espacios → guion');
+  ok(!codigoValido('') && !codigoValido('-A') && !codigoValido('A_1') && !codigoValido('A'.repeat(31)) && codigoValido('A'.repeat(30)), 'codigoValido rechaza vacío, guion inicial, símbolos y más de 30 caracteres');
+  ok(contenidoQr('ubicacion', 'A-02-03') === 'U:A-02-03' && contenidoQr('material', 'CAB-1') === 'M:CAB-1', 'el QR lleva solo prefijo + código');
+  const l = leerCodigoEscaneado(' u:A-02-03 ');
+  ok(l.tipo === 'ubicacion' && l.codigo === 'A-02-03', 'se lee un QR de ubicación (con o sin mayúsculas)');
+  ok(leerCodigoEscaneado('M:CAB-1').tipo === 'material' && leerCodigoEscaneado('7801234567890').tipo === null, 'material con prefijo; un código de barras pelado no tiene tipo');
+  const lista = parsearListaUbicaciones('A-01-01 ; Tornillería\n\nb-01;Cables\nA-01-01\nmal código!\nC-01\t' + 'x'.repeat(81));
+  ok(lista.validas.length === 2 && lista.validas[1].codigo === 'B-01' && lista.validas[1].nombre === 'Cables', 'la lista pegada separa código y nombre y normaliza');
+  ok(lista.errores.length === 3, `la lista reporta repetidos, códigos inválidos y nombres largos (${lista.errores.length} errores)`);
+  const QR = (await import('qrcode')).default;
+  const svg = await QR.toString('U:A-02-03', { type: 'svg', margin: 0 });
+  ok(svg.startsWith('<svg') && !svg.includes('A-02-03'), 'el QR se genera como SVG y el texto no queda escrito dentro del dibujo');
 }
 
 // ── Temas (bloque 8, fase T-1) ───────────────────────────────────────────────────────────────────

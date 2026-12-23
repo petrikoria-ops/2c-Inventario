@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
-import { getPerfil, requireCrear } from '@/lib/auth/permisos.server'
+import { getPerfil, requireCrear, requireActivo } from '@/lib/auth/permisos.server'
 import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
+  const apagado = await requireActivo('tableros')
+  if (apagado) return apagado
   const sb = getSupabaseServer()
   const { searchParams: p } = new URL(req.url)
   const proyectoId = p.get('proyecto_id')

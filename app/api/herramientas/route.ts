@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { escapeOrFilterValue } from '@/lib/utils'
-import { requireCrear } from '@/lib/auth/permisos.server'
+import { requireCrear, requireActivo } from '@/lib/auth/permisos.server'
 import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
+  const apagado = await requireActivo('herramientas')
+  if (apagado) return apagado
   const sb = getSupabaseServer()
   const { searchParams: p } = new URL(req.url)
   const q      = p.get('q') ?? ''

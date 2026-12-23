@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { puedeCrear, puedeModificar, puedeEliminar, type Departamento, type Modulo, type Perfil, type MapaPermisos } from './permisos'
+import { resolverEstados, enDesarrollo } from '@/lib/modulos/catalogo'
 
 export * from './permisos'
 
@@ -79,9 +80,12 @@ async function fetchPerfil(): Promise<Perfil | null> {
   if (!auth.user) return null
   const uid = auth.user.id
 
-  const [perfilRes, overridesRes] = await Promise.all([
+  const [perfilRes, overridesRes, estadosRes] = await Promise.all([
     sb.from('perfiles').select('*').eq('id', uid).eq('activo', true).maybeSingle(),
     sb.from('permisos_usuario_overrides').select('modulo,ver,crear,modificar,eliminar').eq('usuario_id', uid),
+    // Interruptor por módulo. Si la tabla aún no existe (código desplegado antes que la migración) la
+    // consulta falla y rige el estado por defecto del catálogo.
+    sb.from('modulos_estado').select('clave,estado'),
   ])
 
   const data = perfilRes.data
@@ -90,7 +94,10 @@ async function fetchPerfil(): Promise<Perfil | null> {
   const permisos = await resolverPermisos(
     sb, data.departamento, data.puesto, uid, (overridesRes.data ?? []) as OverridePermiso[],
   )
-  return { ...data, permisos } as Perfil
+  const apagadas = enDesarrollo(resolverEstados(estadosRes.error ? null : estadosRes.data))
+  // El Administrador de software ve todo (con etiqueta «En desarrollo»); el resto, solo lo activo.
+  const ve = data.nivel_acceso === 'admin_software'
+  return { ...data, permisos, modulos_apagados: ve ? [] : apagadas, modulos_en_desarrollo: apagadas } as Perfil
 }
 
 // Memoizado con React cache(): layout.tsx, cada page.tsx y los Server
@@ -138,6 +145,18 @@ export async function requireEliminar(modulo: Modulo): Promise<NextResponse | nu
   const perfil = await getPerfil()
   if (!perfil || !puedeEliminar(perfil, modulo)) {
     return NextResponse.json({ error: 'Tu perfil no tiene permiso para eliminar en este módulo.' }, { status: 403 })
+  }
+  return null
+}
+
+// Para rutas de API (sobre todo GET, que no suelen exigir permiso) de una funcionalidad que puede estar
+// «en desarrollo»: la bloquea igual que el menú y la página. NO valida permisos de rol; solo el interruptor.
+//   const apagado = await requireActivo('compras')
+//   if (apagado) return apagado
+export async function requireActivo(clave: string): Promise<NextResponse | null> {
+  const perfil = await getPerfil()
+  if (perfil?.modulos_apagados?.includes(clave)) {
+    return NextResponse.json({ error: 'Esta función aún no está disponible.' }, { status: 403 })
   }
   return null
 }

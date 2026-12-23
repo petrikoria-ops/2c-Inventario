@@ -81,6 +81,7 @@ const BODEGA: DeptConfig = {
     { href: '/solicitudes/nueva',     Icon: ShoppingCart,titulo: 'Solicitud de compra',   desc: 'Pedir material al proveedor',         modulo: 'compras',      acento: A.verde },
     { href: '/herramientas/entregar', Icon: HardHat,     titulo: 'Entregar herramientas', desc: 'Comprobante + responsable',           modulo: 'herramientas', acento: A.naranja },
     { href: '/etiquetas',             Icon: Tag,         titulo: 'Imprimir etiqueta',     desc: 'Pallets, racks y cajones',            modulo: 'etiquetas',    acento: A.ambar },
+    { href: '/ubicaciones',           Icon: MapPin,      titulo: 'Ubicaciones',           desc: 'Estantes, nombres y rótulos QR',      modulo: 'materiales',   acento: A.teal },
   ],
   herramientas: [
     { titulo: 'Inventario', items: [

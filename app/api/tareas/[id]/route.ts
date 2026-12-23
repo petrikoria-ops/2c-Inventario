@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
-import { getPerfil } from '@/lib/auth/permisos.server'
+import { getPerfil, requireActivo } from '@/lib/auth/permisos.server'
 import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
@@ -16,6 +16,8 @@ const TRANSICIONES_DESTINATARIO: Record<string, string[]> = {
 }
 
 export async function PATCH(req: NextRequest, { params }: Ctx) {
+  const apagado = await requireActivo('itinerario')
+  if (apagado) return apagado
   const perfil = await getPerfil()
   if (!perfil) return NextResponse.json({ error: 'No autorizado.' }, { status: 401 })
 
@@ -67,6 +69,8 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
 // Cancela una tarea que todavía no fue respondida — solo quien la asignó.
 export async function DELETE(_: NextRequest, { params }: Ctx) {
+  const apagado = await requireActivo('itinerario')
+  if (apagado) return apagado
   const perfil = await getPerfil()
   if (!perfil) return NextResponse.json({ error: 'No autorizado.' }, { status: 401 })
 

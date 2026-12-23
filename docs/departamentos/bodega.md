@@ -30,6 +30,10 @@ Ver `docs/departamentos/piramide.md` para la pirámide de roles cross-departamen
 
 `materiales` es hoy el único módulo con el patrón de permisos completo (UI + API, ver `requireEditable('materiales')`). Para el resto, la UI no oculta todavía botones de edición por nivel — pendiente de aplicar el mismo patrón.
 
+## Uso real (rama `bodega-uso-real`)
+
+Solo estos módulos están activos para la gente; lo demás muestra «Próximamente». Detalle, decisiones y orden de despliegue: `docs/bodega-uso-real.md`. Encargado de bodega: gestiona ubicaciones y aprueba el cierre de conteos.
+
 ## Pendiente / reglas específicas
 
 - [ ] Replicar `editable`/`requireEditable` en Herramientas, Movimientos, Salidas, Proveedores, Compras y Etiquetas.

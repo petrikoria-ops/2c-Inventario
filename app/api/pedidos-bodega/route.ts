@@ -36,13 +36,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Se requiere al menos un ítem' }, { status: 400 })
   }
 
-  // Correlativo PB-YYYY-NNN — mismo patrón que /api/salidas, /api/solicitudes
-  const year = new Date().getFullYear()
-  const { count } = await sb
-    .from('pedidos_bodega')
-    .select('*', { count: 'exact', head: true })
-    .gte('creado_en', `${year}-01-01`)
-  const numero = `PB-${year}-${String((count ?? 0) + 1).padStart(3, '0')}`
+  // Folio PB-YYYY-NNN desde la base (siguiente_folio): contador con bloqueo, sin «filas + 1» en la ruta.
+  const { data: folio, error: errFolio } = await sb.rpc('siguiente_folio', { p_prefijo: 'PB' })
+  if (errFolio || !folio) return await respuestaError(errFolio, 'app/api/pedidos-bodega/route.ts (folio)')
+  const numero = folio as string
 
   const { data: pedido, error: errPed } = await sb
     .from('pedidos_bodega')

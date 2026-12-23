@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
-import { getPerfil } from '@/lib/auth/permisos.server'
+import { getPerfil, requireActivo } from '@/lib/auth/permisos.server'
 import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
@@ -9,6 +9,8 @@ export const dynamic = 'force-dynamic'
 // de una conversación dirigidos a mí que sigan sin leer. Se llama al abrir
 // el hilo (panel deslizante o /mensajes).
 export async function PATCH(req: NextRequest) {
+  const apagado = await requireActivo('mensajes')
+  if (apagado) return apagado
   const perfil = await getPerfil()
   if (!perfil) return NextResponse.json({ error: 'No autorizado.' }, { status: 401 })
 

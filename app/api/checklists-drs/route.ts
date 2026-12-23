@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
-import { requireCrear, getPerfil } from '@/lib/auth/permisos.server'
+import { requireCrear, getPerfil, requireActivo } from '@/lib/auth/permisos.server'
 import { ITEMS_PLANTILLA_DRS } from '@/lib/checklistDrs/plantilla'
 import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
+  const apagado = await requireActivo('checklist_drs')
+  if (apagado) return apagado
   const sb = getSupabaseServer()
   const { searchParams } = new URL(req.url)
   const proyectoId = searchParams.get('proyecto')

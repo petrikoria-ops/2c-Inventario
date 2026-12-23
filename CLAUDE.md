@@ -117,6 +117,10 @@ Main:    flex-1 md:ml-56
 
 La paleta de Tailwind (`brand.*`, `slate.*`, `white`) son variables CSS en tres roles (`--bg-*`, `--tx-*`, `--bd-*`) generadas por `npm run temas` en `app/temas.css` (**no se edita a mano**) desde `lib/temas/paleta.ts` («Clásico 2C», idéntico a siempre) y `lib/temas/estilos.ts` («Oscuro»). Cada persona elige claro/oscuro/auto en Mi cuenta → Vista (tabla `preferencias_usuario` + cookie `tema_modo`); el oscuro va rotulado «En pruebas» (colores de estado ya migrados; falta pasada visual con sesión). Ver `docs/temas.md`. No cambiar a mano colores de `app/temas.css`.
 
+## Interruptor por módulo («Próximamente»)
+
+Cada funcionalidad está `activo` o `en_desarrollo` (`lib/modulos/catalogo.ts` + tabla `modulos_estado`, la cambia solo `admin_software` en `/admin/modulos`). Lo apagado desaparece del menú, del Inicio, de las páginas (`app/template.tsx`) y de las API (`requireActivo`, y `puedeVer/Crear/…` dan false); los usuarios ven solo «Próximamente». Al agregar un módulo o pantalla nueva: sumarlo al catálogo (con su `defecto`), no solo a `permisos.ts`. Estado y plan de la puesta en uso de bodega: `docs/bodega-uso-real.md`. Verificar migraciones aplicadas: `docs/verificar-migraciones.sql`.
+
 ## Cuentas y acceso
 
 Alta por `/solicitar-acceso` → aprobación atómica en `/admin/solicitudes` (invitación por correo o clave temporal). `perfiles.debe_cambiar_clave` lleva a `/crear-password`; `/mi-cuenta` cambia la clave. El middleware revisa que la cuenta siga activa (cookie firmada de 60 s). Sin correo/primer master: `scripts/crear-master.mjs`. Cada uso de «Ver como» queda en `ver_como_log`.

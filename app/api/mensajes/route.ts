@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
-import { getPerfil, puedeEnviarMensajes } from '@/lib/auth/permisos.server'
+import { getPerfil, puedeEnviarMensajes, requireActivo } from '@/lib/auth/permisos.server'
 import { respuestaError } from '@/lib/errors/respuestaError'
 
 export const dynamic = 'force-dynamic'
@@ -8,6 +8,8 @@ export const dynamic = 'force-dynamic'
 // GET /api/mensajes?con=<perfilId> — historial completo de la conversación
 // entre el perfil logueado y `con`, en ambos sentidos.
 export async function GET(req: NextRequest) {
+  const apagado = await requireActivo('mensajes')
+  if (apagado) return apagado
   const perfil = await getPerfil()
   if (!perfil) return NextResponse.json({ error: 'No autorizado.' }, { status: 401 })
 
@@ -33,6 +35,8 @@ export async function GET(req: NextRequest) {
 // chequeo es para devolver un error entendible en vez de que PostgREST tire
 // una violación de RLS cruda.
 export async function POST(req: NextRequest) {
+  const apagado = await requireActivo('mensajes')
+  if (apagado) return apagado
   const perfil = await getPerfil()
   if (!perfil) return NextResponse.json({ error: 'No autorizado.' }, { status: 401 })
   if (!puedeEnviarMensajes(perfil)) {

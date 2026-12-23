@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { respuestaError } from '@/lib/errors/respuestaError'
+import { requireActivo } from '@/lib/auth/permisos.server'
 
 export const dynamic = 'force-dynamic'
 
@@ -8,6 +9,8 @@ export const dynamic = 'force-dynamic'
 // scoring manual de palabras de generador/catalogo.js de la skill por
 // una query ILIKE. Sin IA: el prevencionista elige de la lista.
 export async function GET(req: NextRequest) {
+  const apagado = await requireActivo('prevencion_riesgos')
+  if (apagado) return apagado
   const sb = getSupabaseServer()
   const { searchParams } = new URL(req.url)
   const q = searchParams.get('q')?.trim()
