@@ -90,6 +90,14 @@ const nextConfig = {
         ],
       },
       {
+        // Conteo de inventario: la cámara del celular lee el QR de estantes y materiales.
+        // Solo en estas rutas y solo del propio sitio (el resto de la app sigue sin cámara).
+        source: '/conteo/:path*',
+        headers: [
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
+        ],
+      },
+      {
         // Herramientas de terreno (public/terreno/*.html): sacan fotos con la
         // cámara del teléfono, así que aquí se permite la cámara (va después
         // de la regla general para sobrescribir su Permissions-Policy).

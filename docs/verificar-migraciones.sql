@@ -5,7 +5,7 @@ select * from (
  union all select '20261222120000 permisos: ya NO existe authenticated_full_access en permisos_puesto', not exists(select 1 from pg_policies where tablename='permisos_puesto' and policyname='authenticated_full_access')
  union all select '20261222120000 permisos: ya NO existe authenticated_full_access en permisos_usuario_overrides', not exists(select 1 from pg_policies where tablename='permisos_usuario_overrides' and policyname='authenticated_full_access')
  union all select '20261222130000 stock: tabla folio_contadores', to_regclass('public.folio_contadores') is not null
- union all select '20261222130000 stock: registrar_movimiento (9 args)', to_regprocedure('public.registrar_movimiento(bigint,text,numeric,bigint,text,text,numeric,boolean,numeric)') is not null
+ union all select '20261222130000 stock: registrar_movimiento (existe, con 9 o 10 args)', to_regprocedure('public.registrar_movimiento(bigint,text,numeric,bigint,text,text,numeric,boolean,numeric)') is not null or to_regprocedure('public.registrar_movimiento(bigint,text,numeric,bigint,text,text,numeric,boolean,numeric,bigint)') is not null
  union all select '20261222130000 stock: siguiente_folio', exists(select 1 from pg_proc where proname='siguiente_folio' and pronamespace='public'::regnamespace)
  union all select '20261222130000 stock: crear_vale_despacho', exists(select 1 from pg_proc where proname='crear_vale_despacho' and pronamespace='public'::regnamespace)
  union all select '20261222130000 stock: despachar_pedido_bodega', to_regprocedure('public.despachar_pedido_bodega(bigint)') is not null
@@ -19,8 +19,14 @@ select * from (
  union all select '20261225100000 modulos_estado', to_regclass('public.modulos_estado') is not null
  union all select '20261225110000 lugares y ubicaciones', to_regclass('public.lugares') is not null and to_regclass('public.ubicaciones') is not null
  union all select '20261225120000 folios PB y SA (siguiente_folio acepta PB)', exists(select 1 from pg_proc where proname='siguiente_folio' and pronamespace='public'::regnamespace and prosrc like '%''PB''%')
+ union all select '20261226100000 stock por ubicación: registrar_movimiento con p_ubicacion_id (10 args) y SIN la firma vieja', to_regprocedure('public.registrar_movimiento(bigint,text,numeric,bigint,text,text,numeric,boolean,numeric,bigint)') is not null and to_regprocedure('public.registrar_movimiento(bigint,text,numeric,bigint,text,text,numeric,boolean,numeric)') is null
+ union all select '20261226100000 stock por ubicación: tabla stock_ubicacion y ubicación SIN-UBICAR', to_regclass('public.stock_ubicacion') is not null and exists(select 1 from public.ubicaciones where codigo='SIN-UBICAR' and es_sistema)
+ union all select '20261226110000 conteo: tablas y cerrar_conteo', to_regclass('public.conteo_sesiones') is not null and to_regclass('public.conteo_lineas') is not null and to_regprocedure('public.cerrar_conteo(bigint,boolean)') is not null
+ union all select '20261226110000 conteo: siguiente_folio acepta CT', exists(select 1 from pg_proc where proname='siguiente_folio' and pronamespace='public'::regnamespace and prosrc like '%''CT''%')
 ) t order by 1;
 
 -- Datos que conviene mirar antes de usar la bodega de verdad:
 -- select count(*) as materiales_con_stock_negativo from materiales where stock_actual < 0;
 -- select prefijo, anio, ultimo from folio_contadores order by prefijo, anio;
+-- Tras aplicar el stock por ubicación (debe salir 0 filas: la suma por ubicación = stock de cada material):
+-- select * from v_stock_descuadre;

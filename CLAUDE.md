@@ -121,6 +121,10 @@ La paleta de Tailwind (`brand.*`, `slate.*`, `white`) son variables CSS en tres 
 
 Cada funcionalidad está `activo` o `en_desarrollo` (`lib/modulos/catalogo.ts` + tabla `modulos_estado`, la cambia solo `admin_software` en `/admin/modulos`). Lo apagado desaparece del menú, del Inicio, de las páginas (`app/template.tsx`) y de las API (`requireActivo`, y `puedeVer/Crear/…` dan false); los usuarios ven solo «Próximamente». Al agregar un módulo o pantalla nueva: sumarlo al catálogo (con su `defecto`), no solo a `permisos.ts`. Estado y plan de la puesta en uso de bodega: `docs/bodega-uso-real.md`. Verificar migraciones aplicadas: `docs/verificar-migraciones.sql`.
 
+## Stock por ubicación y conteo
+
+El stock se reparte por ubicación en `stock_ubicacion` (la suma por material = `stock_actual`; el stock que no está ubicado vive en la ubicación de sistema `SIN-UBICAR`). Se escribe SOLO con `registrar_movimiento(..., p_ubicacion_id)` y `mover_entre_ubicaciones()`, nunca directo. El inventariado es un **conteo por zona, a ciegas** (`/conteo`, tablas `conteo_*`, folio CT): lo cuentan personas asignadas desde el celular (cámara con `@zxing/browser` o pistola; cola local con reintentos, líneas idempotentes por `client_id`) y lo cierra, todo o nada, solo el Encargado de bodega o Gerencia (`cerrar_conteo`). Detalle y límites: `docs/bodega-uso-real.md` (Fase 2).
+
 ## Cuentas y acceso
 
 Alta por `/solicitar-acceso` → aprobación atómica en `/admin/solicitudes` (invitación por correo o clave temporal). `perfiles.debe_cambiar_clave` lleva a `/crear-password`; `/mi-cuenta` cambia la clave. El middleware revisa que la cuenta siga activa (cookie firmada de 60 s). Sin correo/primer master: `scripts/crear-master.mjs`. Cada uso de «Ver como» queda en `ver_como_log`.

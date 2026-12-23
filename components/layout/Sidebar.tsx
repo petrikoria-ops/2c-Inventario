@@ -57,6 +57,7 @@ const NAV: NavGroup[] = [
       { href: '/movimientos',  Icon: ArrowUpDown, label: 'Movimientos',  modulo: 'movimientos' },
       { href: '/importar',     Icon: Upload,      label: 'Importar',     modulo: 'materiales' },
       { href: '/ubicaciones',  Icon: MapPin,      label: 'Ubicaciones',  modulo: 'materiales' },
+      { href: '/conteo',       Icon: ClipboardCheck, label: 'Conteo de inventario', modulo: 'materiales' },
     ],
   },
   {

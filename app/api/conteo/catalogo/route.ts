@@ -1,0 +1,17 @@
+import { NextResponse } from 'next/server'
+import { getSupabaseServer } from '@/lib/supabase/server'
+import { entrada, puedeBuscarMateriales } from '@/lib/conteo/api'
+import { fetchAllMateriales } from '@/lib/supabase/fetchAll'
+
+export const dynamic = 'force-dynamic'
+
+// Catálogo liviano (id, código, descripción, unidad) para que el celular reconozca códigos sin depender de la señal.
+// No incluye stock ni precios: el conteo es a ciegas.
+export async function GET() {
+  const ent = await entrada()
+  if (ent.error) return ent.error
+  const sb = getSupabaseServer()
+  if (!(await puedeBuscarMateriales(sb))) return NextResponse.json({ error: 'No autorizado.' }, { status: 403 })
+  const materiales = await fetchAllMateriales<{ id: number; codigo: string; descripcion: string; unidad: string }>(sb, 'id, codigo, descripcion, unidad')
+  return NextResponse.json({ materiales }, { headers: { 'Cache-Control': 'no-store' } })
+}

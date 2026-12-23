@@ -16,7 +16,7 @@ elegir la ubicación · aprueba el cierre de un conteo el Encargado de bodega (y
   devuelven false para lo apagado, incluida Gerencia) y API (`requireActivo()` en las rutas sin chequeo de permiso).
   Admin ve todo con etiqueta «En desarrollo». Sin la tabla, rige el `defecto` del catálogo (mismo estado inicial).
 - **Activos por defecto**: materiales, importar, movimientos, ajustes, pedidos a bodega, despachos, etiquetas, ubicaciones y
-  la lista de Obras. **En desarrollo**: conteo, ingresos, picking (se activan al terminar las fases 2-4), herramientas y su
+  la lista de Obras; desde la fase 2 también **conteo**. **En desarrollo**: ingresos y picking (se activan al terminar las fases 3 y 4), herramientas y su
   entrega, trabajadores, entrega por mano, compras, proveedores, detalle de obra y todo lo demás.
 - **Lugares y ubicaciones** (`20261225110000`): `lugares` (3 sembrados + vehículos) y `ubicaciones` con código fijo
   (`^[A-Z0-9][A-Z0-9-]{0,29}$`, inmutable), nombre y zona editables, desactivar en vez de borrar. Escriben solo Encargado /
@@ -41,3 +41,57 @@ elegir la ubicación · aprueba el cierre de un conteo el Encargado de bodega (y
 - Las API con permiso por rol (POST/PUT/DELETE) se bloquean solas al apagar el módulo; las GET sin permiso llevan `requireActivo`.
 - Probado en PGlite (RLS, funciones, lógica pura) y con capturas de la hoja de rótulos; NO probado en navegador con sesión
   real (menú/Próximamente por rol, impresión desde celular).
+
+## Fase 2 — inventariado general (hecha en local)
+
+**Qué hace**: un conteo por zona, a ciegas, desde el celular, que al cerrarse deja el stock y la ubicación de cada material
+en orden. Se entra por «Conteo de inventario» (menú Inventario y Inicio de Bodega).
+
+- **Stock por ubicación** (`20261226100000`): nueva tabla `stock_ubicacion` (la suma por material = `stock_actual`, vista
+  `v_stock_descuadre` para vigilarlo) y la ubicación de sistema **SIN-UBICAR** (en Bodega, no se desactiva ni se rotula): todo
+  el stock que ya existe parte ahí y se va ubicando al contar. `registrar_movimiento` gana `p_ubicacion_id` (opcional): entrada →
+  suma ahí (o en SIN-UBICAR); salida → descuenta de la elegida (debe alcanzar) o, sin elegir, primero de SIN-UBICAR y luego de las
+  otras (así vales, despachos y entregas actuales siguen igual); ajuste → la diferencia cae en la ubicación elegida (o SIN-UBICAR).
+  Nadie escribe `stock_ubicacion` directo. `mover_entre_ubicaciones()` cambia de estante sin alterar el total (queda en
+  `movimientos_ubicacion`). **La elección OBLIGADA de ubicación en las salidas va en la fase 4 (picking)**; hoy las salidas
+  antiguas descuentan sin pedirla.
+- **Conteo** (`20261226110000`, folio `CT-AAAA-NNN`): sesiones por zona (conjunto de ubicaciones), personas asignadas, líneas
+  `(ubicación, material, cantidad)`. Todo pasa por funciones que revisan el puesto; las tablas no tienen escritura directa.
+  - **A ciegas**: `conteo_lineas.stock_base` (stock del sistema al contar) no es legible; el buscador del conteo no devuelve stock;
+    las diferencias (`conteo_diferencias`) y los ajustes solo los ve quien aprueba.
+  - **Líneas idempotentes** (`client_id`): el celular guarda cada línea primero en su memoria, la envía, y reintenta sola sin
+    señal; reenviar no duplica. «Reemplazar» (el total aquí es X) o «sumar» (hay X más); si ya se contó ahí, avisa quién y cuánto.
+  - **Material sin código / no registrado**: se anota como texto y queda «por revisar»; el jefe lo vincula a un material o lo
+    descarta; mientras queden, no se cierra.
+  - **Reconteo**: el jefe lo pide (seleccionados o todas las diferencias); nueva ronda, también a ciegas y solo de lo marcado.
+  - **Cierre** (`cerrar_conteo`): solo Encargado de bodega (depto. bodega, nivel administrador) o Gerencia (master), con todas las
+    zonas terminadas. Todo o nada (una transacción). Si el stock de una ubicación se movió después de contar, esa línea NO se pisa:
+    queda para reconteo. Lo que se cuenta de más y existía «sin ubicar» se **reubica** (no es ajuste); el resto es un ajuste con el
+    folio del conteo. Lo que tiene stock y no se contó queda para reconteo, salvo que el jefe marque «dar por inexistente» (en un
+    conteo general también lo que siga en SIN-UBICAR).
+  - **Excel** (`/api/conteo/<id>/exportar`): hoja Conteo (todos) y, para el jefe, Diferencias y Ajustes.
+  - Preparado para herramientas como unidades (`herramienta_id`), pero hoy solo se cuentan materiales.
+- **Cámara**: `@zxing/browser` (funciona en Safari de iPhone y Chrome de Android; no depende de BarcodeDetector) y la pistola como
+  teclado en el mismo campo. `Permissions-Policy: camera=(self)` solo en `/conteo/*`.
+- El módulo `conteo` queda **activo** por defecto; la migración también lo pasa a «activo» en `modulos_estado` si nadie lo tocó.
+  Se puede apagar en `/admin/modulos`.
+
+### Orden de despliegue (Fase 2)
+1. Correr `docs/verificar-migraciones.sql`. Deben estar aplicadas, por fecha, hasta `20261225120000` (`…110000` ubicaciones es requisito).
+2. Aplicar `20261226100000_stock_por_ubicacion.sql` y luego `20261226110000_conteo_inventario.sql` **ANTES del código**
+   (el código nuevo llama funciones que antes no existían). El código viejo sigue funcionando con las migraciones puestas
+   (la firma nueva de `registrar_movimiento` solo agrega un parámetro opcional).
+3. Revisar `select * from v_stock_descuadre;` → debe dar 0 filas.
+4. Desplegar el código.
+Ojo: cada migración que redefine `siguiente_folio` pisa a la anterior; no volver a pegar una más antigua después de `…110000`.
+
+### Límites conocidos (Fase 2)
+- Probado en PGlite: RLS, permisos por puesto, líneas idempotentes (doble clic), reemplazar/sumar, ciego, cierre todo o nada
+  (con una falla forzada), stock movido, reubicación, reconteo, conteo general y la cola del celular (sin señal / 5xx / rechazos).
+- **NO probado**: la cámara real en iPhone/Android, la pistola física, las pantallas con sesión real y datos reales, ni el bloqueo
+  entre conexiones simultáneas (PGlite es una sola conexión: el `FOR UPDATE` y los candados de línea se validan por lógica).
+- «A ciegas» se cumple en pantallas y API del conteo (el buscador y el catálogo del celular no traen stock; `stock_base` y las diferencias están cerrados por permisos). Una persona con conocimientos técnicos aún podría leer el stock con consultas directas, porque `materiales` y `stock_ubicacion` son legibles para cualquier usuario con sesión (así funciona toda la app).
+- El celular guarda una copia del catálogo (código, descripción, unidad; se renueva cada 6 h) para reconocer códigos sin señal; un material creado después de esa copia se consulta al servidor y, sin señal, no se reconoce.
+- Quien cuenta ve su propia cola solo en ese celular (localStorage): si cambia de aparato con líneas sin enviar, esas líneas
+  quedan en el primero hasta que vuelva a abrir el conteo ahí.
+- Un conteo de varias personas sobre la MISMA ubicación y material se resuelve con «reemplazar/sumar» y el aviso; no hay fusión automática.

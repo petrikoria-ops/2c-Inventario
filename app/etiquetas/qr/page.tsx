@@ -20,13 +20,15 @@ export default async function EtiquetasQrPage({ searchParams }: { searchParams: 
     sb.from('ubicaciones').select('id,lugar_id,codigo,nombre,activo').eq('activo', true).order('codigo'),
   ])
   const elegidas = ids(searchParams.u)
+  // SIN-UBICAR es una ubicación del sistema (stock aún no ubicado): no se rotula.
+  const ubicacionesRotulables = (ubi.data ?? []).filter(u => u.codigo !== 'SIN-UBICAR')
   const lugarParam = Number(typeof searchParams.lugar === 'string' ? searchParams.lugar : 0) || null
 
   return (
     <EtiquetasQr
       lugares={lug.data ?? []}
-      ubicaciones={ubi.data ?? []}
-      ubicacionesIniciales={elegidas.length ? elegidas : (lugarParam ? (ubi.data ?? []).filter(u => u.lugar_id === lugarParam).map(u => u.id) : [])}
+      ubicaciones={ubicacionesRotulables}
+      ubicacionesIniciales={elegidas.length ? elegidas : (lugarParam ? ubicacionesRotulables.filter(u => u.lugar_id === lugarParam).map(u => u.id) : [])}
       pestanaInicial={elegidas.length || lugarParam ? 'ubicaciones' : (typeof searchParams.m === 'string' ? 'materiales' : 'ubicaciones')}
     />
   )

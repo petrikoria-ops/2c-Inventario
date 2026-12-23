@@ -35,7 +35,7 @@ export default async function UbicacionesPage() {
           Falta aplicar la migración <code>20261225110000_ubicaciones.sql</code> en la base. Hasta entonces esta pantalla no puede mostrar nada.
         </div>
       ) : (
-        <GestorUbicaciones lugares={lug.data ?? []} ubicaciones={ubi.data ?? []} puedeGestionar={puedeGestionarUbicaciones(perfil)} />
+        <GestorUbicaciones lugares={lug.data ?? []} ubicaciones={(ubi.data ?? []).filter(u => u.codigo !== 'SIN-UBICAR')} puedeGestionar={puedeGestionarUbicaciones(perfil)} />
       )}
     </div>
   )
