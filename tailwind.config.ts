@@ -1,4 +1,29 @@
 import type { Config } from 'tailwindcss'
+import { PALETA_CLARA, type Rol } from './lib/temas/paleta'
+
+// `brand.*`, `slate.*` y `white` ya no son hex fijos: apuntan a variables CSS con
+// canales RGB (definidas en app/temas.css, generado por `npm run temas` desde
+// lib/temas/paleta.ts y lib/temas/estilos.ts). Con el estilo «Clásico 2C» los
+// valores son los de siempre, así que la app se ve igual. Ver docs/temas.md.
+//
+// Cada utilidad usa el rol que le corresponde (en oscuro no es lo mismo el fondo
+// que el texto o el borde del «mismo» color):
+//   bg → backgroundColor y `colors` general (degradados, sombras)
+//   tx → textColor, placeholder, fill, stroke, caret, accent, decoration
+//   bd → borderColor, divideColor, ringColor, outlineColor
+const variable = (rol: Rol, clave: string) => `rgb(var(--${rol}-${clave}) / <alpha-value>)`
+
+function paleta(rol: Rol) {
+  const out: Record<string, any> = { white: variable(rol, 'white') }
+  for (const clave of Object.keys(PALETA_CLARA)) {
+    if (clave === 'white') continue
+    const i = clave.indexOf('-')
+    const grupo = clave.slice(0, i)       // 'brand' | 'slate'
+    const paso = clave.slice(i + 1)       // 'carbon-lt', '500'…
+    ;(out[grupo] ??= {})[paso] = variable(rol, clave)
+  }
+  return out
+}
 
 const config: Config = {
   content: [
@@ -9,31 +34,18 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      colors: {
-        brand: {
-          carbon:     '#2E333A',
-          'carbon-lt':'#3D4450',
-          gold:       '#F0C000',
-          'gold-dk':  '#C9A000',
-          black:      '#181818',
-          border:     '#D8D8D8',
-          muted:      '#909090', // deprecado — 3.19:1, no cumple WCAG AA. Usar brand.n500+ para texto.
-          bg:         '#F5F6F7',
-          // Escala neutra — ver DESIGN_SYSTEM.md. n500 es el piso de contraste
-          // AA (4.83:1) para texto sobre blanco; n400 y más claros son solo
-          // para decoración/bordes, nunca texto.
-          n50:  '#F5F6F7',
-          n100: '#ECEEF1',
-          n200: '#E2E4E7',
-          n300: '#D8D8D8',
-          n400: '#AEB2B8',
-          n500: '#6B7480',
-          n600: '#4B5563',
-          n700: '#374151',
-          n800: '#2E333A',
-          n900: '#181818',
-        },
-      },
+      colors: paleta('bg'),
+      textColor: paleta('tx'),
+      placeholderColor: paleta('tx'),
+      fill: paleta('tx'),
+      stroke: paleta('tx'),
+      caretColor: paleta('tx'),
+      accentColor: paleta('tx'),
+      textDecorationColor: paleta('tx'),
+      borderColor: paleta('bd'),
+      divideColor: paleta('bd'),
+      ringColor: paleta('bd'),
+      outlineColor: paleta('bd'),
       fontFamily: {
         sans: ['var(--font-inter)', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
       },

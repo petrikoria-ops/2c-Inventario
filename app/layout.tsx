@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
+import './temas.css'
 import AppShell from '@/components/layout/AppShell'
 import { ToastProvider } from '@/contexts/ToastContext'
 import { PresenceProvider } from '@/contexts/PresenceContext'

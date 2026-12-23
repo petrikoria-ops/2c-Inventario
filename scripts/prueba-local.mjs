@@ -386,4 +386,45 @@ console.log('\nVer como — registro de uso');
   ok((await t.codigo(() => t.como(dueno, () => sql(`delete from ver_como_log`)))) === '42501', 'ni un master borra el registro → 42501');
 }
 
+// ── Temas (bloque 8, fase T-1) ───────────────────────────────────────────────────────────────────
+console.log('\nTemas — Clásico idéntico a hoy y contraste');
+{
+  const { PALETA_CLARA, ROLES } = await import('../lib/temas/paleta.ts');
+  const { OSCURO } = await import('../lib/temas/estilos.ts');
+  const { generarCss } = await import('./generar-temas.mjs');
+  const { readFileSync } = await import('node:fs');
+
+  // Los valores ORIGINALES de tailwind.config.ts (hex) antes de pasar a variables.
+  const ORIGINAL = {
+    white: '#FFFFFF', 'brand-carbon': '#2E333A', 'brand-carbon-lt': '#3D4450', 'brand-gold': '#F0C000', 'brand-gold-dk': '#C9A000',
+    'brand-black': '#181818', 'brand-border': '#D8D8D8', 'brand-muted': '#909090', 'brand-bg': '#F5F6F7',
+    'brand-n50': '#F5F6F7', 'brand-n100': '#ECEEF1', 'brand-n200': '#E2E4E7', 'brand-n300': '#D8D8D8', 'brand-n400': '#AEB2B8',
+    'brand-n500': '#6B7480', 'brand-n600': '#4B5563', 'brand-n700': '#374151', 'brand-n800': '#2E333A', 'brand-n900': '#181818',
+    'slate-50': '#F8FAFC', 'slate-100': '#F1F5F9', 'slate-200': '#E2E8F0', 'slate-300': '#CBD5E1', 'slate-400': '#94A3B8',
+    'slate-500': '#64748B', 'slate-600': '#475569', 'slate-700': '#334155', 'slate-800': '#1E293B', 'slate-900': '#0F172A', 'slate-950': '#020617',
+  };
+  const aHex = (c) => '#' + c.split(' ').map((n) => Number(n).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const distintos = Object.keys(ORIGINAL).filter((k) => aHex(PALETA_CLARA[k] ?? '0 0 0') !== ORIGINAL[k]);
+  ok(distintos.length === 0 && Object.keys(PALETA_CLARA).length === Object.keys(ORIGINAL).length, `la paleta Clásico 2C coincide con los ${Object.keys(ORIGINAL).length} colores originales${distintos.length ? ' — difieren: ' + distintos.join(', ') : ''}`);
+  ok(readFileSync('app/temas.css', 'utf8').replace(/\r\n/g, '\n') === generarCss(), 'app/temas.css está al día con lib/temas (si falla: npm run temas)');
+  ok(ROLES.every((r) => Object.keys(OSCURO[r]).every((k) => k in PALETA_CLARA)), 'el tema oscuro solo sobrescribe colores que existen en la paleta base');
+  const IGUAL_EN_OSCURO = ['brand-gold', 'brand-gold-dk'];   // el oro de marca no cambia
+  ok(ROLES.every((r) => Object.keys(PALETA_CLARA).every((k) => k in OSCURO[r] || IGUAL_EN_OSCURO.includes(k))), 'el tema oscuro define los 3 roles (bg/tx/bd) de todos los colores, salvo el oro de marca (igual en ambos)');
+
+  const lum = (c) => { const [r, g, b] = c.split(' ').map((n) => { const v = Number(n) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const contraste = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const par = (tema, tx, bg) => contraste(tema === 'claro' ? PALETA_CLARA[tx] : OSCURO.tx[tx] ?? PALETA_CLARA[tx], tema === 'claro' ? PALETA_CLARA[bg] : OSCURO.bg[bg] ?? PALETA_CLARA[bg]);
+  for (const tema of ['claro', 'oscuro']) {
+    for (const [tx, bg, min] of [
+      ['slate-800', 'white', 7], ['slate-700', 'white', 4.5], ['slate-600', 'white', 4.5], ['brand-n500', 'white', 4.5],
+      ...(tema === 'oscuro' ? [['brand-n500', 'brand-bg', 4.5], ['brand-n500', 'brand-n100', 4.5]] : []),   // en claro hoy dan 4,38:1 y 4,07:1 (hallazgo ya existente, ver docs/temas.md)
+      ['slate-800', 'slate-50', 7], ['slate-800', 'slate-100', 7], ['brand-carbon', 'white', 7],
+      ['white', 'brand-carbon', 7],
+    ]) {
+      const c = par(tema, tx, bg);
+      ok(c >= min, `contraste ${tema}: text-${tx} sobre bg-${bg} = ${c.toFixed(2)}:1 (mín. ${min})`);
+    }
+  }
+}
+
 cerrar();
