@@ -177,7 +177,7 @@ export default function ChatAgente() {
 
             {m.rol === 'usuario' && (
               <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5"
-                style={{ background: '#E2E4E7' }}>
+                style={{ background: 'rgb(var(--bg-hE2E4E7))' }}>
                 <User size={14} style={{ color: 'rgb(var(--tx-h2E333A))' }} />
               </div>
             )}

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { PALETA_CLARA, ROLES } from '../lib/temas/paleta.ts';
 import { OSCURO } from '../lib/temas/estilos.ts';
 import { HEX_OSCURO, hexACanales } from '../lib/temas/hex.ts';
+import { PALETA_ESTADO, oscuroEstado } from '../lib/temas/estado.ts';
 
 const SALIDA = fileURLToPath(new URL('../app/temas.css', import.meta.url));
 
@@ -15,10 +16,12 @@ export function generarCss() {
   const claroPaleta = ROLES.flatMap((rol) => Object.entries(PALETA_CLARA).map(([k, v]) => linea(rol, k, v)));
   // Colores hex antes escritos a mano (lib/temas/hex.ts): en Clásico valen su propio hex.
   const claroHex = ROLES.flatMap((rol) => Object.keys(HEX_OSCURO[rol]).map((h) => linea(rol, `h${h}`, hexACanales(h))));
-  const claro = [...claroPaleta, ...claroHex];
+  const claroEstado = ROLES.flatMap((rol) => Object.entries(PALETA_ESTADO).map(([k, v]) => linea(rol, k, v)));
+  const claro = [...claroPaleta, ...claroEstado, ...claroHex];
   const oscuroPaleta = ROLES.flatMap((rol) => Object.entries(OSCURO[rol]).map(([k, v]) => linea(rol, k, v)));
   const oscuroHex = ROLES.flatMap((rol) => Object.entries(HEX_OSCURO[rol]).map(([h, v]) => linea(rol, `h${h}`, v)));
-  const oscuro = [...oscuroPaleta, ...oscuroHex];
+  const oscuroEstadoL = ROLES.flatMap((rol) => Object.entries(oscuroEstado(rol)).map(([k, v]) => linea(rol, k, v)));
+  const oscuro = [...oscuroPaleta, ...oscuroEstadoL, ...oscuroHex];
   const claves = new Set(Object.keys(PALETA_CLARA));
   for (const rol of ROLES) for (const k of Object.keys(OSCURO[rol])) if (!claves.has(k)) throw new Error(`OSCURO.${rol}: «${k}» no existe en la paleta base`);
 

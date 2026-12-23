@@ -40,7 +40,7 @@ export default function TableroProyectos({
             <section
               key={est}
               className="w-72 flex-shrink-0 rounded-xl overflow-hidden"
-              style={{ background: '#F7F8FA', borderTop: `3px solid ${accent}` }}
+              style={{ background: 'rgb(var(--bg-hF7F8FA))', borderTop: `3px solid ${accent}` }}
               aria-label={`${label}: ${col.length} obra${col.length === 1 ? '' : 's'}`}
             >
               <header className="flex items-center gap-2 px-3 py-2">

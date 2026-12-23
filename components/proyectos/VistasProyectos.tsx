@@ -135,7 +135,7 @@ export default function VistasProyectos({ initialData, editable = true }: { init
 
         <div className="filters">
           {/* Conmutador de vistas (patrón monday/ClickUp) */}
-          <div className="inline-flex items-center rounded-lg p-0.5 gap-0.5" style={{ background: '#F1F3F5' }} role="tablist" aria-label="Vista de obras">
+          <div className="inline-flex items-center rounded-lg p-0.5 gap-0.5" style={{ background: 'rgb(var(--bg-hF1F3F5))' }} role="tablist" aria-label="Vista de obras">
             {VISTAS.map(v => {
               const activo = vista === v.id
               return (

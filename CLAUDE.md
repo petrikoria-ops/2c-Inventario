@@ -115,7 +115,7 @@ Main:    flex-1 md:ml-56
 
 ## Temas
 
-La paleta de Tailwind (`brand.*`, `slate.*`, `white`) son variables CSS en tres roles (`--bg-*`, `--tx-*`, `--bd-*`) generadas por `npm run temas` en `app/temas.css` (**no se edita a mano**) desde `lib/temas/paleta.ts` («Clásico 2C», idéntico a siempre) y `lib/temas/estilos.ts` («Oscuro»). Cada persona elige claro/oscuro/auto en Mi cuenta → Vista (tabla `preferencias_usuario` + cookie `tema_modo`); el oscuro va rotulado «En pruebas» porque faltan los colores de estado de Tailwind. Ver `docs/temas.md`. No cambiar a mano colores de `app/temas.css`.
+La paleta de Tailwind (`brand.*`, `slate.*`, `white`) son variables CSS en tres roles (`--bg-*`, `--tx-*`, `--bd-*`) generadas por `npm run temas` en `app/temas.css` (**no se edita a mano**) desde `lib/temas/paleta.ts` («Clásico 2C», idéntico a siempre) y `lib/temas/estilos.ts` («Oscuro»). Cada persona elige claro/oscuro/auto en Mi cuenta → Vista (tabla `preferencias_usuario` + cookie `tema_modo`); el oscuro va rotulado «En pruebas» (colores de estado ya migrados; falta pasada visual con sesión). Ver `docs/temas.md`. No cambiar a mano colores de `app/temas.css`.
 
 ## Cuentas y acceso
 

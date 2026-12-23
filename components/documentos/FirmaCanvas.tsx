@@ -99,7 +99,7 @@ export default function FirmaCanvas({ bucket, path, onGuardado, onCancelar }: Pr
 
   return (
     <div className="fixed inset-0 bg-black/60 z-[600] flex flex-col items-center justify-center p-4">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl flex flex-col" style={{ height: 'min(80vh, 480px)' }}>
+      <div className="tema-fijo-claro bg-white rounded-xl shadow-2xl w-full max-w-2xl flex flex-col" style={{ height: 'min(80vh, 480px)' }}>
         <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: '#E8EAED' }}>
           <h3 className="font-semibold text-[15px]" style={{ color: '#181818' }}>Firma con el dedo</h3>
           <button onClick={onCancelar} className="p-1.5 rounded transition-colors hover:bg-slate-100" style={{ color: 'var(--n-500)' }} aria-label="Cerrar">

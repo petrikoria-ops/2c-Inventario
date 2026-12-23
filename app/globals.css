@@ -175,7 +175,7 @@
   .badge-blue   { @apply bg-blue-50     text-blue-800; }
   .badge-gray   { @apply bg-slate-100   text-slate-600; }
   .badge-orange { @apply bg-orange-50   text-orange-800; }
-  .badge-brand  { background: rgba(240,192,0,.18); color: #8A6400; font-weight: 700; }
+  .badge-brand  { background: rgba(240,192,0,.18); color: rgb(var(--tx-h8A6400)); font-weight: 700; }
 
   /* ── Buttons ─────────────────────────────────── */
   .btn {
@@ -256,7 +256,7 @@
   }
   .row-actions-item:hover { background-color: rgb(var(--bg-hF4F6F8)); color: rgb(var(--tx-h181818)); }
   .row-actions-item.is-danger { color: #DC2626; }
-  .row-actions-item.is-danger:hover { background-color: #FEF2F2; }
+  .row-actions-item.is-danger:hover { background-color: rgb(var(--bg-red-50)); }
 
   /* ── Forms ───────────────────────────────────── */
   .label {

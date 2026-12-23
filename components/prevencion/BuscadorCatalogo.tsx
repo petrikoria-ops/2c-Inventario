@@ -86,7 +86,7 @@ export default function BuscadorCatalogo({ checklistN, onElegir }: Props) {
               key={h.id}
               type="button"
               className="block w-full text-left px-3 py-2 text-xs hover:bg-slate-50 border-b last:border-0"
-              style={{ borderColor: '#F0F1F3' }}
+              style={{ borderColor: 'rgb(var(--bd-hF0F1F3))' }}
               onClick={() => { onElegir(h); setAbierto(false); setQ('') }}
             >
               <div className="flex items-center gap-2">

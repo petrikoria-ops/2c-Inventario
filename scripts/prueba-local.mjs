@@ -469,6 +469,30 @@ console.log('\nTemas — Clásico idéntico a hoy y contraste');
     const c = contraste(HEX_OSCURO[rol][h], HEX_OSCURO.bg[bg]);
     ok(c >= (h === '9AA3AE' ? 3 : 4.5), `contraste oscuro: texto #${h} sobre fondo #${bg} = ${c.toFixed(2)}:1`);
   }
+
+  // ── T-2c: colores de estado (red, amber, green…) ──────────────────────────────────────────────
+  const { PALETA_ESTADO, FAMILIAS_ESTADO, PASOS_ESTADO, oscuroEstado } = await import('../lib/temas/estado.ts');
+  const { createRequire } = await import('node:module');
+  const coloresTw = createRequire(import.meta.url)('tailwindcss/colors');
+  const difTw = [];
+  for (const f of FAMILIAS_ESTADO) for (const p of PASOS_ESTADO) if (aHex(PALETA_ESTADO[`${f}-${p}`]) !== coloresTw[f][p].toUpperCase()) difTw.push(`${f}-${p}`);
+  ok(difTw.length === 0, `los ${Object.keys(PALETA_ESTADO).length} colores de estado (claro) son exactamente los de Tailwind 3.4${difTw.length ? ' — difieren: ' + difTw.join(', ') : ''}`);
+  const dEs = { tx: oscuroEstado('tx'), bg: oscuroEstado('bg'), bd: oscuroEstado('bd') };
+  const clr = (rol, k) => dEs[rol][k] ?? PALETA_ESTADO[k];
+  const malos = [];
+  // Pares que la app usa de verdad (chip pálido + texto fuerte de su familia) en oscuro: AA 4,5:1
+  for (const f of FAMILIAS_ESTADO) for (const [tx, bg] of [[700, 50], [800, 50], [700, 100], [800, 100], [600, 50], [900, 100]]) {
+    const c = contraste(clr('tx', `${f}-${tx}`), clr('bg', `${f}-${bg}`));
+    if (c < 4.5) malos.push(`${f}: text-${tx} sobre bg-${bg} = ${c.toFixed(2)}`);
+  }
+  ok(malos.length === 0, `contraste oscuro de los chips de estado ≥ 4,5:1${malos.length ? ' — ' + malos.join('; ') : ''}`);
+  const sobreSup = [];
+  for (const f of ['red', 'amber', 'green', 'emerald', 'blue', 'yellow', 'orange']) for (const tx of [500, 600, 700]) {
+    const c = contraste(clr('tx', `${f}-${tx}`), OSCURO.bg.white);
+    if (c < 3.8) sobreSup.push(`${f}-${tx} = ${c.toFixed(2)}`);
+  }
+  ok(sobreSup.length === 0, `texto de estado sobre la superficie oscura legible (≥ 3,8:1)${sobreSup.length ? ' — ' + sobreSup.join('; ') : ''}`);
+  ok(['bg-red-600', 'bg-emerald-600', 'bg-red-700', 'bg-emerald-700'].every((c) => !((c.split('-')[1] + '-' + c.split('-')[2]) in dEs.bg)), 'los rellenos fuertes (500-700, con texto blanco) no cambian en oscuro');
 }
 
 cerrar();

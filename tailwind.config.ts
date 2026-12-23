@@ -1,5 +1,6 @@
 import type { Config } from 'tailwindcss'
 import { PALETA_CLARA, type Rol } from './lib/temas/paleta'
+import { PALETA_ESTADO } from './lib/temas/estado'
 
 // `brand.*`, `slate.*` y `white` ya no son hex fijos: apuntan a variables CSS con
 // canales RGB (definidas en app/temas.css, generado por `npm run temas` desde
@@ -21,6 +22,11 @@ function paleta(rol: Rol) {
     const grupo = clave.slice(0, i)       // 'brand' | 'slate'
     const paso = clave.slice(i + 1)       // 'carbon-lt', '500'…
     ;(out[grupo] ??= {})[paso] = variable(rol, clave)
+  }
+  // Colores de estado (red, amber, green…): mismas claves de Tailwind, valores por variable.
+  for (const clave of Object.keys(PALETA_ESTADO)) {
+    const i = clave.indexOf('-')
+    ;(out[clave.slice(0, i)] ??= {})[clave.slice(i + 1)] = variable(rol, clave)
   }
   return out
 }
@@ -44,7 +50,8 @@ const config: Config = {
       textDecorationColor: paleta('tx'),
       borderColor: paleta('bd'),
       divideColor: paleta('bd'),
-      ringColor: paleta('bd'),
+      // DEFAULT explícito: el `ring` sin color era blue-500 al 50 %; con variables Tailwind lo calculaba mal.
+      ringColor: { ...paleta('bd'), DEFAULT: '#3b82f6' },
       outlineColor: paleta('bd'),
       fontFamily: {
         sans: ['var(--font-inter)', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
