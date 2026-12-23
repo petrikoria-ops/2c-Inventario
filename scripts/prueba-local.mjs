@@ -363,4 +363,27 @@ console.log('\nRegistro — clave, destino del login y cookie firmada');
   ok(!/[\r\n]/.test(lineaSegura('Ana\r\nBcc: x@y.cl')), 'lineaSegura quita saltos de línea (cabeceras del correo)');
 }
 
+// ── «Ver como» (bloque 7) ────────────────────────────────────────────────────────────────────────
+console.log('\nVer como — registro de uso');
+{
+  const admin = await t.usuario('admin_software', { departamento: 'admin_software', puesto: 'Administrador de software' });
+  const dueno = await t.usuario('master', { departamento: 'directiva', puesto: 'Gerente' });
+  const otro = await t.usuario('maestro', NEG);
+  const svc = (q, a) => t.como(null, () => sql(q, a), 'service_role');
+
+  const ins = await svc(`insert into ver_como_log (usuario_id, usuario_email, nivel_acceso, accion, departamento, puesto) values ($1, 'a@x.cl', 'admin_software', 'iniciar', 'bodega', null) returning id`, [admin]);
+  ok(ins.rows.length === 1, 'la llave de servicio (servidor) registra un uso');
+  await svc(`insert into ver_como_log (usuario_id, usuario_email, nivel_acceso, accion, departamento, puesto) values ($1, 'm@x.cl', 'master', 'terminar', null, null)`, [dueno]);
+
+  ok((await t.codigo(() => t.como(dueno, () => sql(`insert into ver_como_log (usuario_id, accion) values ($1, 'iniciar')`, [dueno])))) === '42501', 'ni un master puede insertar filas con su sesión → 42501');
+  ok((await t.codigo(() => svc(`insert into ver_como_log (usuario_id, accion) values ($1, 'espiar')`, [admin])))  === '23514', 'una acción fuera de iniciar/cambiar/terminar → 23514');
+  ok((await t.como(admin, () => sql(`select id from ver_como_log`))).rows.length === 2, 'un admin_software lee el registro completo');
+  ok((await t.como(dueno, () => sql(`select id from ver_como_log`))).rows.length === 2, 'un master lee el registro completo');
+  ok((await t.como(otro, () => sql(`select id from ver_como_log`)).catch((e) => ({ rows: [], e }))).rows.length === 0, 'un maestro no ve nada');
+  ok((await t.codigo(() => t.como(null, () => sql(`select id from ver_como_log`)))) === '42501', 'un anónimo no lee → 42501');
+  ok((await t.codigo(() => svc(`update ver_como_log set departamento = 'taller' where id = $1`, [ins.rows[0].id]))) === '42501', 'el registro no se puede modificar, ni con la llave de servicio → 42501');
+  ok((await t.codigo(() => svc(`delete from ver_como_log where id = $1`, [ins.rows[0].id]))) === '42501', 'ni borrar → 42501');
+  ok((await t.codigo(() => t.como(dueno, () => sql(`delete from ver_como_log`)))) === '42501', 'ni un master borra el registro → 42501');
+}
+
 cerrar();

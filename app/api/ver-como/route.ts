@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server'
 import { getPerfil, PUESTOS_POR_DEPARTAMENTO } from '@/lib/auth/permisos.server'
 import { VER_COMO_COOKIE, VER_COMO_PUESTO_COOKIE, DEPARTAMENTOS_OPERATIVOS, esAdminTotal } from '@/lib/auth/verComo'
 import type { Departamento } from '@/lib/auth/permisos.server'
+import { getSupabaseAdmin } from '@/lib/supabase/admin'
+import { logError } from '@/lib/errors/logError'
 
 // POST { depto: Departamento | null, puesto?: string | null }
 //  - Guarda el departamento (y opcionalmente el puesto específico dentro de
@@ -13,6 +15,29 @@ import type { Departamento } from '@/lib/auth/permisos.server'
 const cookieOpts = {
   path: '/', sameSite: 'lax' as const, httpOnly: true,
   maxAge: 60 * 60 * 8, // 8h — sesión de trabajo; luego vuelve solo a su vista
+}
+
+// Cada uso queda en ver_como_log (quién, a qué departamento/puesto, cuándo). Un
+// fallo al registrar NO bloquea el cambio de vista (queda en error_log): es una
+// herramienta de evaluación, no una puerta de seguridad.
+async function registrarUso(
+  perfil: NonNullable<Awaited<ReturnType<typeof getPerfil>>>,
+  accion: 'iniciar' | 'cambiar' | 'terminar',
+  departamento: string | null,
+  puesto: string | null,
+) {
+  try {
+    const { error } = await getSupabaseAdmin().from('ver_como_log').insert({
+      usuario_id: perfil.id, usuario_email: perfil.email, nivel_acceso: perfil.nivel_acceso,
+      accion, departamento, puesto,
+    })
+    if (error) throw new Error(error.message)
+  } catch (e) {
+    await logError({
+      mensaje: `No se pudo registrar el uso de «Ver como» (${accion} ${departamento ?? '-'}): ${e instanceof Error ? e.message : String(e)}`,
+      archivo: 'app/api/ver-como/route.ts', usuario: perfil.email,
+    })
+  }
 }
 
 export async function POST(req: Request) {
@@ -32,7 +57,9 @@ export async function POST(req: Request) {
   }
 
   const jar = cookies()
+  const estabaActivo = !!jar.get(VER_COMO_COOKIE)?.value
   if (!depto || depto === 'real') {
+    if (estabaActivo) await registrarUso(perfil!, 'terminar', null, null)
     jar.delete(VER_COMO_COOKIE)
     jar.delete(VER_COMO_PUESTO_COOKIE)
     return NextResponse.json({ ok: true, verComo: null, verComoPuesto: null })
@@ -50,6 +77,8 @@ export async function POST(req: Request) {
     jar.delete(VER_COMO_PUESTO_COOKIE)
     puesto = null
   }
+
+  await registrarUso(perfil!, estabaActivo ? 'cambiar' : 'iniciar', depto, puesto)
 
   return NextResponse.json({ ok: true, verComo: depto, verComoPuesto: puesto })
 }
