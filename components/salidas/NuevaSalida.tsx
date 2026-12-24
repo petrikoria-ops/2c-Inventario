@@ -7,8 +7,13 @@ import { useToast } from '@/contexts/ToastContext'
 import { num, clp, estaBajoMinimo } from '@/lib/utils'
 import type { Material, Proyecto } from '@/types'
 
+interface UbicacionStock { ubicacion_id: number; codigo: string; es_sistema: boolean; nombre: string | null; lugar: string; cantidad: number }
+
 interface SalidaItem {
   material_id:        number
+  ubicacion_id:       number | null          // OBLIGATORIA: de dónde sale (se elige en cada línea)
+  ubicaciones:        UbicacionStock[] | null // null = cargando
+  disponible:         number                 // stock − reservado para pedidos
   codigo:             string
   descripcion:        string
   unidad:             string
@@ -82,10 +87,29 @@ export default function NuevaSalida({ proyectos: initialProyectos }: { proyectos
       stock_actual:       mat.stock_actual,
       cantidad_entregada: 1,
       precio_unit:        mat.precio_unitario ?? 0,
+      ubicacion_id:       null,
+      ubicaciones:        null,
+      disponible:         mat.stock_actual,
     }])
     setQuery(''); setSugg([]); setShowDrop(false)
     inputRef.current?.focus()
+    // Dónde hay stock de este material y cuánto está reservado para pedidos
+    fetch(`/api/stock-ubicaciones?material_id=${mat.id}`)
+      .then(r => r.json())
+      .then(d => setItems(prev => prev.map(i => i.material_id === mat.id
+        ? { ...i, ubicaciones: d.ubicaciones ?? [], disponible: typeof d.disponible === 'number' ? d.disponible : i.stock_actual, stock_actual: typeof d.stock === 'number' ? d.stock : i.stock_actual }
+        : i)))
+      .catch(() => setItems(prev => prev.map(i => i.material_id === mat.id ? { ...i, ubicaciones: [] } : i)))
   }, [items, showToast])
+
+  const setUbicacion = (idx: number, ubicacionId: number | null) =>
+    setItems(prev => prev.map((it, i) => i === idx ? { ...it, ubicacion_id: ubicacionId } : it))
+
+  // Lo máximo que puede salir de esta línea: lo que hay en la ubicación elegida y, en total, lo no reservado.
+  const maximo = (it: SalidaItem) => {
+    const enUb = it.ubicaciones?.find(u => u.ubicacion_id === it.ubicacion_id)?.cantidad ?? 0
+    return Math.min(enUb, it.disponible)
+  }
 
   const updateCantidad = (idx: number, val: number) =>
     setItems(prev => prev.map((it, i) => i === idx ? { ...it, cantidad_entregada: val } : it))
@@ -93,10 +117,12 @@ export default function NuevaSalida({ proyectos: initialProyectos }: { proyectos
   const removeItem = (idx: number) =>
     setItems(prev => prev.filter((_, i) => i !== idx))
 
-  const hasStockError = items.some(it => it.cantidad_entregada > it.stock_actual)
+  const sinUbicacion = items.some(it => it.ubicacion_id === null)
+  const hasStockError = items.some(it => it.ubicacion_id !== null && it.cantidad_entregada > maximo(it))
 
   const handleSave = async () => {
     if (items.length === 0) { showToast('Agrega al menos un material', 'error'); return }
+    if (sinUbicacion)       { showToast('Elige de qué ubicación sale cada material', 'error'); return }
     if (hasStockError)      { showToast('Hay ítems que exceden el stock disponible', 'error'); return }
     setSaving(true)
     try {
@@ -218,7 +244,7 @@ export default function NuevaSalida({ proyectos: initialProyectos }: { proyectos
           </div>
           {hasStockError && (
             <div className="mx-4 mb-0 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700 flex items-center gap-2">
-              <AlertTriangle size={14} /> Ítems en rojo exceden el stock disponible — corrígelos antes de confirmar.
+              <AlertTriangle size={14} /> Ítems en rojo exceden lo que hay en esa ubicación (o lo no reservado) — corrígelos antes de confirmar.
             </div>
           )}
           <div className="overflow-x-auto">
@@ -227,19 +253,39 @@ export default function NuevaSalida({ proyectos: initialProyectos }: { proyectos
                 <th className="th">Código</th>
                 <th className="th">Descripción</th>
                 <th className="th text-right">Stock disp.</th>
+                <th className="th" style={{ minWidth: 190 }}>Sale de (ubicación)</th>
                 <th className="th text-right" style={{ minWidth: 130 }}>Cantidad a despachar</th>
                 <th className="th">Un.</th>
                 <th className="th"></th>
               </tr></thead>
               <tbody>
                 {items.map((it, idx) => {
-                  const over = it.cantidad_entregada > it.stock_actual
+                  const over = it.ubicacion_id !== null && it.cantidad_entregada > maximo(it)
                   return (
                     <tr key={it.material_id} className={`tr-hover ${over ? 'bg-red-50' : ''}`}>
                       <td className="td"><span className="code">{it.codigo}</span></td>
                       <td className="td">{it.descripcion}</td>
-                      <td className={`td text-right font-medium ${it.stock_actual <= 0 ? 'text-red-600' : 'text-slate-600'}`}>
-                        {num(it.stock_actual, 0)}
+                      <td className={`td text-right font-medium ${it.disponible <= 0 ? 'text-red-600' : 'text-slate-600'}`}>
+                        {num(it.disponible, 0)}
+                        {it.disponible < it.stock_actual && <span className="block text-xs font-normal text-brand-n500">{num(it.stock_actual - it.disponible, 0)} reservado</span>}
+                      </td>
+                      <td className="td">
+                        {it.ubicaciones === null ? (
+                          <span className="text-xs text-brand-n500"><Loader2 size={12} className="inline animate-spin" /> buscando…</span>
+                        ) : it.ubicaciones.length === 0 ? (
+                          <span className="text-xs text-red-600">Sin stock en ninguna ubicación</span>
+                        ) : (
+                          <select className={`select w-full text-sm ${it.ubicacion_id === null ? 'border-yellow-400' : ''}`} value={it.ubicacion_id ?? ''}
+                            aria-label={`Ubicación de ${it.codigo}`}
+                            onChange={e => setUbicacion(idx, e.target.value ? Number(e.target.value) : null)}>
+                            <option value="">— elige —</option>
+                            {it.ubicaciones.map(u => (
+                              <option key={u.ubicacion_id} value={u.ubicacion_id}>
+                                {u.es_sistema ? 'Sin ubicar' : u.codigo}{u.nombre ? ` · ${u.nombre}` : ''} ({num(u.cantidad, 0)})
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </td>
                       <td className="td text-right">
                         <input
@@ -248,7 +294,7 @@ export default function NuevaSalida({ proyectos: initialProyectos }: { proyectos
                           onChange={e => updateCantidad(idx, parseFloat(e.target.value) || 1)}
                           className={`input text-right text-sm w-28 ${over ? 'border-red-400' : ''}`}
                         />
-                        {over && <p className="text-red-500 text-xs mt-0.5 text-right">Excede stock</p>}
+                        {over && <p className="text-red-500 text-xs mt-0.5 text-right">Máx. {num(maximo(it), 0)}</p>}
                       </td>
                       <td className="td text-brand-n500">{it.unidad}</td>
                       <td className="td text-center">
@@ -283,13 +329,16 @@ export default function NuevaSalida({ proyectos: initialProyectos }: { proyectos
 
       {/* Botones */}
       <div className="flex gap-3 items-center flex-wrap">
-        <button onClick={handleSave} disabled={saving || items.length === 0 || hasStockError}
+        <button onClick={handleSave} disabled={saving || items.length === 0 || hasStockError || sinUbicacion}
           className="btn btn-primary">
           {saving ? <><Loader2 size={14} className="animate-spin" /> Procesando…</> : `Confirmar despacho (${items.length} ítem${items.length !== 1 ? 's' : ''})`}
         </button>
         <Link href="/salidas" className="btn btn-outline">Cancelar</Link>
         {hasStockError && (
           <span className="text-sm text-red-600 font-medium flex items-center gap-1"><AlertTriangle size={13} /> Corrige el stock antes de confirmar</span>
+        )}
+        {!hasStockError && sinUbicacion && items.length > 0 && (
+          <span className="text-sm text-yellow-700 font-medium flex items-center gap-1"><AlertTriangle size={13} /> Elige de qué ubicación sale cada material</span>
         )}
       </div>
     </div>

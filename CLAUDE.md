@@ -129,6 +129,10 @@ El stock se reparte por ubicación en `stock_ubicacion` (la suma por material = 
 
 `/ingresos`: recepción de varios ítems con proveedor, N° de guía/factura, ubicación y quién recibió, ligable a una compra (`solicitudes_compra`, con recepción parcial). Borrador (`guardar_recepcion`, idempotente por `client_id`) → `confirmar_recepcion` (una sola vez, todo o nada, stock solo vía `registrar_movimiento`); folio `IN`. Permiso = `puede_mover_stock()` / `puedeMoverStock()`. Una recepción confirmada se corrige con ajuste, no se edita. Detalle: `docs/bodega-uso-real.md` (Fase 3).
 
+## Pedidos con picking (salidas)
+
+Pedido a bodega: `pendiente → aprobado (reserva stock) → en_picking → preparado → despachado`; rechazar/cancelar liberan la reserva. Disponible = stock − reservado (`v_stock_disponible`). Todo cambio de estado/reserva va por funciones SQL (`aprobar_pedido_bodega`, `iniciar_picking`, `picking_confirmar_linea`, `terminar_picking`, `despachar_pedido_picking`…), no por UPDATE directo (lo cierra un trigger). El picking (`/picking`) lista por ubicación y valida escaneo; una sola persona prepara cada pedido; el despacho crea el vale y descuenta de cada ubicación en una transacción, total o parcial (saldo pendiente o cierre con faltante). Las salidas manuales (`/salidas/nueva`) exigen elegir la ubicación (`crear_vale_despacho(..., p_exigir_ubicacion)`). Detalle: `docs/bodega-uso-real.md` (Fase 4).
+
 ## Cuentas y acceso
 
 Alta por `/solicitar-acceso` → aprobación atómica en `/admin/solicitudes` (invitación por correo o clave temporal). `perfiles.debe_cambiar_clave` lleva a `/crear-password`; `/mi-cuenta` cambia la clave. El middleware revisa que la cuenta siga activa (cookie firmada de 60 s). Sin correo/primer master: `scripts/crear-master.mjs`. Cada uso de «Ver como» queda en `ver_como_log`.

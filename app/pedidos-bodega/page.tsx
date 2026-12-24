@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import TablaPedidos from '@/components/pedidosBodega/TablaPedidos'
 import { redirect } from 'next/navigation'
-import { getPerfil, puedeVer, puedeCrear, puedeModificar, esJefeDeBodegaOGerencia } from '@/lib/auth/permisos.server'
+import { getPerfil, puedeVer, puedeCrear, puedeMoverStock, esJefeDeBodegaOGerencia } from '@/lib/auth/permisos.server'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Pedidos a bodega — 2C Inventario' }
@@ -10,7 +10,7 @@ export const metadata = { title: 'Pedidos a bodega — 2C Inventario' }
 export default async function PedidosBodegaPage() {
   const sb = getSupabaseServer()
   const [{ data, error }, perfil] = await Promise.all([
-    sb.from('pedidos_bodega').select('*, pedidos_bodega_items(id), proyectos(id,ot,nombre)').order('creado_en', { ascending: false }),
+    sb.from('pedidos_bodega').select('*, pedidos_bodega_items(id, cantidad_pedida, cantidad_reservada, cantidad_despachada), proyectos(id,ot,nombre)').order('creado_en', { ascending: false }),
     getPerfil(),
   ])
 
@@ -18,7 +18,7 @@ export default async function PedidosBodegaPage() {
 
   const puedeSolicitar = !perfil || puedeCrear(perfil, 'pedidos_bodega')
   const puedeAprobar    = esJefeDeBodegaOGerencia(perfil)
-  const puedeDespachar  = !perfil || puedeModificar(perfil, 'pedidos_bodega')
+  const puedePreparar   = !!perfil && puedeMoverStock(perfil)
 
   const pedidos = data ?? []
   const pendientes = pedidos.filter((p: any) => p.estado === 'pendiente').length
@@ -38,7 +38,7 @@ export default async function PedidosBodegaPage() {
       {error ? (
         <div className="alert alert-red">No se pudo cargar la lista de pedidos. Si acabas de agregar este módulo, confirma que corriste migration_pedidos_bodega.sql en Supabase.</div>
       ) : (
-        <TablaPedidos initialData={pedidos as any} puedeAprobar={puedeAprobar} puedeDespachar={puedeDespachar} />
+        <TablaPedidos initialData={pedidos as any} puedeAprobar={puedeAprobar} puedePreparar={puedePreparar} usuarioId={perfil?.id ?? null} />
       )}
     </div>
   )

@@ -92,7 +92,7 @@ const nextConfig = {
       {
         // Conteo e ingresos: la cámara del celular lee el QR de estantes y materiales.
         // Solo en estas rutas y solo del propio sitio (el resto de la app sigue sin cámara).
-        source: '/(conteo|ingresos)/:path*',
+        source: '/(conteo|ingresos|picking)/:path*',
         headers: [
           { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
         ],

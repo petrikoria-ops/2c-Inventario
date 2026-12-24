@@ -59,6 +59,7 @@ const NAV: NavGroup[] = [
       { href: '/ubicaciones',  Icon: MapPin,      label: 'Ubicaciones',  modulo: 'materiales' },
       { href: '/conteo',       Icon: ClipboardCheck, label: 'Conteo de inventario', modulo: 'materiales' },
       { href: '/ingresos',     Icon: PackagePlus, label: 'Ingresos',     modulo: 'materiales' },
+      { href: '/picking',      Icon: ListChecks,  label: 'Preparar pedidos', modulo: 'pedidos_bodega' },
     ],
   },
   {

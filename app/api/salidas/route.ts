@@ -52,6 +52,7 @@ export async function POST(req: NextRequest) {
     codigo:             i.codigo ?? null,
     descripcion:        i.descripcion ?? null,
     unidad:             i.unidad ?? null,
+    ubicacion_id:       i.ubicacion_id ?? null,
   }))
 
   const { data, error } = await sb.rpc('crear_vale_despacho', {
@@ -60,6 +61,7 @@ export async function POST(req: NextRequest) {
     p_solicitado_por: usuario || null,
     p_motivo:         motivo || null,
     p_observaciones:  observaciones || null,
+    p_exigir_ubicacion: true,   // desde la fase 4 cada ítem debe decir de qué ubicación sale
   })
   if (error) return respuestaError(error, 'api/salidas POST')
 

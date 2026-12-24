@@ -145,7 +145,7 @@ export interface ValeDespacho {
   proyectos?: (Pick<Proyecto, 'id' | 'ot' | 'nombre'> & { cliente?: string | null }) | null
 }
 
-export type EstadoPedidoBodega = 'pendiente' | 'aprobado' | 'rechazado' | 'despachado' | 'cancelado'
+export type EstadoPedidoBodega = 'pendiente' | 'aprobado' | 'en_picking' | 'preparado' | 'despachado' | 'rechazado' | 'cancelado'
 
 export interface PedidoBodegaItem {
   id: number
@@ -155,6 +155,8 @@ export interface PedidoBodegaItem {
   descripcion: string
   unidad: string | null
   cantidad_pedida: number
+  cantidad_reservada?: number
+  cantidad_despachada?: number
 }
 
 export interface PedidoBodega {
@@ -169,6 +171,11 @@ export interface PedidoBodega {
   aprobado_por_nombre: string | null
   aprobado_en: string | null
   vale_despacho_id: number | null
+  picking_por?: string | null
+  picking_por_nombre?: string | null
+  picking_en?: string | null
+  cerrado_con_faltante?: boolean
+  motivo_rechazo?: string | null
   creado_en: string
   actualizado_en: string
   pedidos_bodega_items?: PedidoBodegaItem[]

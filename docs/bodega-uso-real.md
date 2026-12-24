@@ -16,7 +16,7 @@ elegir la ubicación · aprueba el cierre de un conteo el Encargado de bodega (y
   devuelven false para lo apagado, incluida Gerencia) y API (`requireActivo()` en las rutas sin chequeo de permiso).
   Admin ve todo con etiqueta «En desarrollo». Sin la tabla, rige el `defecto` del catálogo (mismo estado inicial).
 - **Activos por defecto**: materiales, importar, movimientos, ajustes, pedidos a bodega, despachos, etiquetas, ubicaciones y
-  la lista de Obras; desde las fases 2 y 3 también **conteo** e **ingresos**. **En desarrollo**: picking (se activa al terminar la fase 4), herramientas y su
+  la lista de Obras; desde las fases 2, 3 y 4 también **conteo**, **ingresos** y **picking**. **En desarrollo**, herramientas y su
   entrega, trabajadores, entrega por mano, compras, proveedores, detalle de obra y todo lo demás.
 - **Lugares y ubicaciones** (`20261225110000`): `lugares` (3 sembrados + vehículos) y `ubicaciones` con código fijo
   (`^[A-Z0-9][A-Z0-9-]{0,29}$`, inmutable), nombre y zona editables, desactivar en vez de borrar. Escriben solo Encargado /
@@ -27,7 +27,7 @@ elegir la ubicación · aprueba el cierre de un conteo el Encargado de bodega (y
   (`20261225120000`) · el stock inicial al crear/importar materiales entra como movimiento (antes se escribía directo) y
   `POST /api/materiales` solo acepta columnas permitidas · saludo de Inicio en hora de Chile.
 - **Pendientes de fases siguientes**: cámara en `Permissions-Policy` (fase 2, con el escáner) · «comprado» no ingresa stock
-  (resuelto en la fase 3: el stock entra por recepción) · `despachar_pedido_bodega` todo o nada (fase 4, picking/entrega parcial).
+  (resuelto en la fase 3: el stock entra por recepción) · `despachar_pedido_bodega` todo o nada (resuelto en la fase 4: picking y entrega parcial).
 
 ### Orden de despliegue (Fase 1)
 1. Con `docs/verificar-migraciones.sql` comprobar qué falta. Aplicar por fecha: `130000` (stock y folios) primero si falta.
@@ -121,3 +121,24 @@ Ojo: cada migración que redefine `siguiente_folio` pisa a la anterior; no volve
 - Sin cola sin señal (a diferencia del conteo): si falla la red, la pantalla conserva lo escrito y reintentar es seguro (mismo `client_id`).
 - Una recepción confirmada no se edita ni se anula: se corrige con un ajuste de inventario.
 - «Comprado» en Compras sigue sin ingresar stock; el stock entra solo por una recepción. El módulo de compras sigue en desarrollo.
+
+## Fase 4 — salidas con picking (hecha en local)
+- **Ciclo del pedido a bodega**: pendiente → **aprobado** (reserva stock) → **en picking** (una persona) → **preparado** → **despachado**. `rechazado` y `cancelado` liberan la reserva. Todo por funciones SQL (`aprobar_pedido_bodega`, `iniciar_picking`, `picking_confirmar_linea`, `terminar_picking`, `liberar_picking`, `despachar_pedido_picking`, `rechazar_/cancelar_/reservar_pedido_bodega`); un trigger impide cambiar estado o reserva con UPDATE directo desde una sesión.
+- **Reserva**: `disponible = stock − reservado` (vistas `v_stock_reservado` / `v_stock_disponible`). Aprobar reserva todo o falla con el detalle por material; el Encargado puede aceptar reservar solo lo disponible, y «Reservar lo que falta» completa después (también sirve para pedidos aprobados antes de esta fase, que no tenían reserva). Los vales de salida (`crear_vale_despacho`) respetan lo reservado.
+- **Picking** (`/picking`, `/picking/[id]`): la lista sale ordenada por lugar / zona / ubicación (lo «sin ubicar» al final) y no toma unidades ya asignadas a otro pedido en preparación. Cada línea: ir a la ubicación, escanear ubicación y material (cámara o pistola) o confirmar «sin escanear» (queda marcada `manual`), confirmar cantidad o marcar faltante con motivo. Confirmar es un SET: apretar dos veces no suma. Dos personas no pueden preparar el mismo pedido (la segunda recibe quién lo tiene); quien lo prepara o el Encargado/Gerencia lo libera.
+- **Despacho** (entrega total o parcial): `despachar_pedido_picking` crea el vale (VD), descuenta cada línea **de su ubicación**, mueve la reserva y cierra o deja saldo, en una transacción. Con faltante: «dejar saldo pendiente» (vuelve a aprobado, con su reserva, y se prepara el saldo en otra pasada) o «cerrar con faltante» (libera lo no entregado). Un pedido puede tener varios vales (`pedidos_bodega_vales`). `despachar_pedido_bodega(bigint)` queda como envoltorio y ya no despacha sin picking.
+- **Salida manual (`/salidas/nueva`)**: ahora la persona DEBE elegir de qué ubicación sale cada material (lista con lo que hay en cada una); el servidor lo exige (`p_exigir_ubicacion`) y no deja sacar lo reservado. La ubicación queda en el vale (`vales_despacho_items.ubicacion_id`).
+- **Permisos**: aprobar / rechazar / reservar = Encargado de bodega o Gerencia (`puede_aprobar_pedido_bodega()` = `esJefeDeBodegaOGerencia`, comprobado igual en pruebas); preparar y despachar = `puede_mover_stock()` (y, para despachar, quien lo preparó o el Encargado); cancelar = quien pidió (pendiente/aprobado) o el Encargado.
+- Módulo `picking` **activo** por defecto (la migración también lo activa en `modulos_estado` si nadie lo tocó).
+
+### Orden de despliegue (Fase 4)
+1. `docs/verificar-migraciones.sql`: deben estar aplicadas hasta `20261227100000`.
+2. Aplicar `20261228100000_picking.sql` **ANTES del código** (el código nuevo llama funciones nuevas; el código viejo sigue andando, salvo que aprobar/rechazar con el código viejo falla hasta desplegar, porque el UPDATE directo del estado ahora está cerrado).
+3. Desplegar el código. Los pedidos que ya estaban «aprobados» no tienen reserva: el Encargado usa «Reservar lo que falta» antes de prepararlos.
+
+### Límites conocidos (Fase 4)
+- Probado en PGlite: permisos por rol, guardia contra UPDATE directo, reserva (completa / parcial / doble clic), disponible, salidas que respetan la reserva, ubicación obligatoria, picking con escaneo correcto/equivocado/manual, bloqueo de la segunda persona, retomar, faltantes, terminar, despacho parcial con saldo, segunda entrega, cierre con faltante, doble despacho a la vez, rechazo/cancelación que liberan, liberar picking, dos pedidos sin repartirse las mismas unidades, y la lógica de lectura del escáner. **NO probado**: cámara y pistola reales, pantallas con sesión y datos reales, ni los bloqueos entre conexiones reales (PGlite es una sola).
+- La reserva la respetan los vales de salida y los pedidos; un movimiento manual (`/api/movimientos`) o un ajuste no la consulta.
+- Sin cola sin señal en picking (a diferencia del conteo): si no hay señal la línea NO queda guardada y la pantalla lo avisa para reintentar; confirmar la misma línea de nuevo es seguro.
+- Eliminar un vale (`eliminar_vale_despacho`) devuelve el stock pero no reabre el pedido.
+- Un ítem de pedido sin material del catálogo no se puede aprobar (no hay qué reservar).

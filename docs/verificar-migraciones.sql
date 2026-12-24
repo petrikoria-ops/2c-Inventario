@@ -25,6 +25,9 @@ select * from (
  union all select '20261226110000 conteo: siguiente_folio acepta CT', exists(select 1 from pg_proc where proname='siguiente_folio' and pronamespace='public'::regnamespace and prosrc like '%''CT''%')
  union all select '20261227100000 ingresos: tablas y funciones', to_regclass('public.recepciones') is not null and to_regclass('public.recepcion_items') is not null and to_regprocedure('public.confirmar_recepcion(bigint)') is not null
  union all select '20261227100000 ingresos: siguiente_folio acepta IN', exists(select 1 from pg_proc where proname='siguiente_folio' and pronamespace='public'::regnamespace and prosrc like '%''IN''%')
+ union all select '20261228100000 picking: tablas y funciones', to_regclass('public.picking_lineas') is not null and to_regclass('public.pedidos_bodega_vales') is not null and to_regprocedure('public.despachar_pedido_picking(bigint,boolean)') is not null and to_regprocedure('public.aprobar_pedido_bodega(bigint,boolean)') is not null
+ union all select '20261228100000 picking: crear_vale_despacho con p_exigir_ubicacion (6 args) y SIN la firma vieja', to_regprocedure('public.crear_vale_despacho(jsonb,bigint,text,text,text,boolean)') is not null and to_regprocedure('public.crear_vale_despacho(jsonb,bigint,text,text,text)') is null
+ union all select '20261228100000 picking: columna pedidos_bodega_items.cantidad_reservada', exists(select 1 from information_schema.columns where table_name='pedidos_bodega_items' and column_name='cantidad_reservada')
 ) t order by 1;
 
 -- Datos que conviene mirar antes de usar la bodega de verdad:

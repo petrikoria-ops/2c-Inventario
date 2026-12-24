@@ -83,6 +83,7 @@ const BODEGA: DeptConfig = {
     { href: '/etiquetas',             Icon: Tag,         titulo: 'Imprimir etiqueta',     desc: 'Pallets, racks y cajones',            modulo: 'etiquetas',    acento: A.ambar },
     { href: '/ubicaciones',           Icon: MapPin,      titulo: 'Ubicaciones',           desc: 'Estantes, nombres y rótulos QR',      modulo: 'materiales',   acento: A.teal },
     { href: '/ingresos',              Icon: PackagePlus, titulo: 'Ingresos',              desc: 'Recepción de mercadería con guía',    modulo: 'materiales',   acento: A.azul },
+    { href: '/picking',               Icon: ListChecks,  titulo: 'Preparar pedidos',      desc: 'Picking por ubicación y despacho',    modulo: 'pedidos_bodega', acento: A.naranja },
     { href: '/conteo',                Icon: ClipboardCheck, titulo: 'Conteo de inventario', desc: 'Contar por estante desde el celular', modulo: 'materiales',   acento: A.verde },
   ],
   herramientas: [

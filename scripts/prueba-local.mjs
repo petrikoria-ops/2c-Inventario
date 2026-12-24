@@ -223,24 +223,15 @@ console.log('\nVales de despacho');
   ok((await stockDe(c.id)) === 4, 'revertir un vale de un material ya dado de baja restituye su stock igual');
 }
 
-console.log('\nPedidos a bodega');
+console.log('\nPedidos a bodega (envoltorio antiguo)');
 {
-  const a = await material('P-A', 10);
+  // El despacho directo sin picking ya no existe: un pedido aprobado o pendiente se rechaza con «estado».
+  // El ciclo completo (reserva, picking, despacho parcial) se prueba en «Pedidos con reserva y picking».
+  const a = await material('P-A', 0);
   const ped = await t.crear('pedidos_bodega', { numero: `PB-${anio}-901`, solicitante_nombre: 'Ana', estado: 'aprobado' });
   await t.crear('pedidos_bodega_items', { pedido_id: ped.id, material_id: a.id, codigo: 'P-A', descripcion: 'Material P-A', unidad: 'UN', cantidad_pedida: 4 });
-  const r = await rpc(`select * from despachar_pedido_bodega($1)`, [ped.id]);
-  const p2 = await t.una(`select estado, vale_despacho_id from pedidos_bodega where id = $1`, [ped.id]);
-  ok(p2.estado === 'despachado' && p2.vale_despacho_id === r.rows[0].o_vale_id && (await stockDe(a.id)) === 6, 'despachar: pedido «despachado», vale enlazado y stock 10 → 6');
-  const v = await t.una(`select motivo from vales_despacho where id = $1`, [r.rows[0].o_vale_id]);
-  ok(v.motivo === `Pedido a bodega PB-${anio}-901`, 'el vale lleva el motivo del pedido');
   const e = await fallo(() => rpc(`select * from despachar_pedido_bodega($1)`, [ped.id]));
-  ok(e?.hint === 'estado' && (await stockDe(a.id)) === 6, 'despachar dos veces el mismo pedido → rechazado (estado) y el stock no se vuelve a descontar');
-
-  const ped2 = await t.crear('pedidos_bodega', { numero: `PB-${anio}-902`, solicitante_nombre: 'Ana', estado: 'aprobado' });
-  await t.crear('pedidos_bodega_items', { pedido_id: ped2.id, material_id: a.id, codigo: 'P-A', descripcion: 'x', cantidad_pedida: 50 });
-  const e2 = await fallo(() => rpc(`select * from despachar_pedido_bodega($1)`, [ped2.id]));
-  const p3 = await t.una(`select estado from pedidos_bodega where id = $1`, [ped2.id]);
-  ok(e2?.hint === 'stock_insuficiente' && p3.estado === 'aprobado' && (await stockDe(a.id)) === 6, 'sin stock: el pedido sigue «aprobado» y nada se descontó');
+  ok(e?.hint === 'estado' && (await stockDe(a.id)) === 0, 'despachar un pedido aprobado sin pasar por picking → estado, y no descuenta stock');
   const ped3 = await t.crear('pedidos_bodega', { numero: `PB-${anio}-903`, solicitante_nombre: 'Ana', estado: 'pendiente' });
   ok((await fallo(() => rpc(`select * from despachar_pedido_bodega($1)`, [ped3.id])))?.hint === 'estado', 'un pedido pendiente no se despacha');
 }
@@ -441,11 +432,11 @@ console.log('\nMódulos — interruptor «Próximamente»');
   await svc(`update modulos_estado set estado = 'en_desarrollo' where clave = 'compras'`);
 
   // Lógica pura
-  const est = resolverEstados([{ clave: 'compras', estado: 'activo' }, { clave: 'no_existe', estado: 'activo' }, { clave: 'picking', estado: 'raro' }]);
-  ok(est.compras === 'activo' && est.picking === 'en_desarrollo' && !('no_existe' in est), 'resolverEstados ignora claves desconocidas y estados inválidos');
+  const est = resolverEstados([{ clave: 'compras', estado: 'activo' }, { clave: 'no_existe', estado: 'activo' }, { clave: 'herramientas', estado: 'raro' }]);
+  ok(est.compras === 'activo' && est.herramientas === 'en_desarrollo' && !('no_existe' in est), 'resolverEstados ignora claves desconocidas y estados inválidos');
   ok(enDesarrollo(resolverEstados(null)).includes('trabajadores') && !enDesarrollo(resolverEstados(null)).includes('materiales'), 'por defecto: materiales activo, trabajadores en desarrollo');
   const activos = FUNCIONALIDADES.filter((f) => f.defecto === 'activo').map((f) => f.clave).sort().join(',');
-  ok(activos === 'conteo,despachos,etiquetas,importar,ingresos,materiales,movimientos,pedidos_bodega,proyectos,solicitudes_ajuste,ubicaciones', 'activos por defecto = alcance autorizado por el jefe: ' + activos);
+  ok(activos === 'conteo,despachos,etiquetas,importar,ingresos,materiales,movimientos,pedidos_bodega,picking,proyectos,solicitudes_ajuste,ubicaciones', 'activos por defecto = alcance autorizado por el jefe: ' + activos);
   const rutas = { '/': null, '/materiales': 'materiales', '/proyectos': 'proyectos', '/proyectos/7': 'proyectos_detalle', '/solicitudes-ajuste': 'solicitudes_ajuste', '/solicitudes/nueva': 'compras',
     '/herramientas/entregar': 'herramientas_entrega', '/herramientas': 'herramientas', '/entregas/nueva': 'entrega_mano', '/salidas/nueva': 'despachos', '/checklist-drs': 'checklist_drs', '/checklist': 'checklist', '/mi-cuenta': null, '/admin/modulos': null };
   ok(Object.entries(rutas).every(([r, k]) => funcionDeRuta(r) === k), 'cada ruta cae en su funcionalidad (prefijo más largo gana)');
@@ -847,6 +838,208 @@ const confirmarIn = (uid, id) => por(uid, `select confirmar_recepcion($1) r`, [i
   await confirmarIn(bodeguero2, rf.id);
   ok((await stockDe(Md.id)) === 5 && (await stockDe(Me.id)) === 5, 'corregido el problema, el mismo borrador se confirma completo');
   ok((await descuadre()) === 0, 'sin descuadres al final');
+}
+
+// ── Picking y salidas (bodega, fase 4) ───────────────────────────────────────────────────────────
+console.log('\nPedidos con reserva y picking');
+{
+  const { esJefeDeBodegaOGerencia } = await import('../lib/auth/permisos.ts');
+  const superv = await t.usuario('modificador', { departamento: 'directiva', puesto: 'Supervisor eléctrico' });
+  const U1 = await nuevaUb('PK-U1'); const U2 = await nuevaUb('PK-U2'); const U3 = await nuevaUb('PK-U3');
+  const entra = (mid, qty, ub) => por(encargado2, `select * from registrar_movimiento($1,'entrada',$2,NULL,'prueba',NULL,NULL,false,NULL,$3)`, [mid, qty, ub]);
+  const A = await material('PK-A', 0); const B = await material('PK-B', 0); const C = await material('PK-C', 0);
+  await entra(A.id, 6, U1); await entra(A.id, 4, U2); await entra(B.id, 5, U3); await entra(C.id, 10, U2);
+  const disp = async (m) => { const r = await t.una(`select stock_actual::float s, reservado::float r, disponible::float d from v_stock_disponible where material_id = $1`, [m.id]); return `${r.s}/${r.r}/${r.d}`; };
+  let nPed = 0;
+  const pedido = async (solic, items) => {
+    nPed++;
+    const p = await t.crear('pedidos_bodega', { numero: `PB-${anio}-8${String(nPed).padStart(2, '0')}`, solicitante_nombre: 'Ana', solicitante_id: solic, estado: 'pendiente' });
+    for (const [m, c] of items) await t.crear('pedidos_bodega_items', { pedido_id: p.id, material_id: m.id, codigo: m.codigo, descripcion: 'x', unidad: 'UN', cantidad_pedida: c });
+    return p;
+  };
+  const apr = async (uid, id, parcial = false) => (await por(uid, `select aprobar_pedido_bodega($1, $2) r`, [id, parcial])).rows[0].r;
+  const ini = async (uid, id) => (await por(uid, `select iniciar_picking($1) r`, [id])).rows[0].r;
+  const conf = async (uid, lid, cant, ub = null, mat = null, motivo = null) => (await por(uid, `select picking_confirmar_linea($1, $2, $3, $4, $5) r`, [lid, cant, ub, mat, motivo])).rows[0].r;
+  const term = async (uid, id) => (await por(uid, `select terminar_picking($1) r`, [id])).rows[0].r;
+  const desp = async (uid, id, cerrar = false) => (await por(uid, `select * from despachar_pedido_picking($1, $2)`, [id, cerrar])).rows[0];
+  const est = async (id) => (await t.una(`select estado from pedidos_bodega where id = $1`, [id])).estado;
+  const lineas = async (id) => (await t.db.query(`select l.id, u.codigo ub, l.cantidad_sugerida::float sug, l.estado, l.validacion, l.orden from picking_lineas l join ubicaciones u on u.id = l.ubicacion_id where l.pedido_id = $1 and not l.despachada order by l.orden`, [id])).rows;
+
+  ok(esJefeDeBodegaOGerencia({ activo: true, nivel_acceso: 'administrador', departamento: 'bodega', puesto: 'Encargado de bodega' }), 'TS: Encargado de bodega aprueba');
+  // Quién aprueba: SQL = TypeScript
+  const combos = [['maestro', 'bodega', 'Ayudante de bodega'], ['administrador', 'bodega', 'Encargado de bodega'], ['administrador', 'bodega', 'Chofer-bodeguero'],
+                  ['master', 'directiva', 'Gerente'], ['admin_software', 'admin_software', 'Administrador de software'], ['modificador', 'directiva', 'Supervisor eléctrico']];
+  let iguales = true;
+  for (const [n, d, p] of combos) {
+    const uid = await t.usuario(n, { departamento: d, puesto: p });
+    const q = (await por(uid, `select puede_aprobar_pedido_bodega() v`)).rows[0].v;
+    if (q !== esJefeDeBodegaOGerencia({ activo: true, nivel_acceso: n, departamento: d, puesto: p })) iguales = false;
+  }
+  ok(iguales, 'puede_aprobar_pedido_bodega() (SQL) coincide con esJefeDeBodegaOGerencia (TypeScript) en 6 combinaciones');
+
+  // Permisos
+  const p1 = await pedido(superv, [[A, 8], [B, 3]]);
+  ok((await t.codigo(() => apr(bodeguero2, p1.id))) === '42501', 'un bodeguero no aprueba pedidos → 42501');
+  ok((await t.codigo(() => apr(oficina2, p1.id))) === '42501', 'Oficina técnica no aprueba pedidos → 42501');
+  ok((await t.codigo(() => apr(null, p1.id))) === '42501', 'sin sesión no aprueba → 42501');
+
+  // Guardia: el estado y la reserva no se escriben directo
+  ok((await fallo(() => por(encargado2, `update pedidos_bodega set estado = 'despachado' where id = $1`, [p1.id])))?.message?.includes('solo cambia'), 'no se cambia el estado de un pedido con UPDATE directo');
+  ok((await fallo(() => por(encargado2, `update pedidos_bodega_items set cantidad_reservada = 5 where pedido_id = $1`, [p1.id])))?.message?.includes('reserva'), 'no se escribe la reserva directo');
+  ok((await t.codigo(() => por(superv, `insert into pedidos_bodega (numero, solicitante_nombre, estado) values ('PB-X-1', 'x', 'aprobado')`))) === '42501', 'un pedido nuevo no puede nacer «aprobado»');
+  const obs = await por(encargado2, `update pedidos_bodega set observaciones = 'ojo' where id = $1 returning id`, [p1.id]);
+  ok(obs.rows.length === 1, 'las observaciones sí se pueden editar (no son estado ni reserva)');
+
+  // Aprobar reserva
+  const ap1 = await apr(encargado2, p1.id);
+  ok(ap1.estado === 'aprobado' && ap1.reservado === 11 && (await disp(A)) === '10/8/2' && (await disp(B)) === '5/3/2', 'aprobar reserva el stock: A 10/8/2 y B 5/3/2 (stock/reservado/disponible)');
+  ok((await fallo(() => apr(encargado2, p1.id)))?.hint === 'estado', 'aprobar dos veces → estado (no reserva doble)');
+  ok((await disp(A)) === '10/8/2', 'y el doble clic no duplicó la reserva');
+
+  // Sin stock suficiente: error o reserva parcial
+  const p2 = await pedido(superv, [[A, 5]]);
+  const e1 = await fallo(() => apr(encargado2, p2.id));
+  ok(e1?.hint === 'stock_insuficiente' && e1.detail?.includes('PK-A') && (await est(p2.id)) === 'pendiente' && (await disp(A)) === '10/8/2', 'sin stock: error con detalle, sigue pendiente y no reservó nada');
+  const ap2 = await apr(encargado2, p2.id, true);
+  ok(ap2.reservado === 2 && ap2.sin_reservar === 3 && (await disp(A)) === '10/10/0', 'reserva parcial: reserva los 2 disponibles y avisa que faltan 3');
+  const rr = await por(encargado2, `select reservar_pedido_bodega($1, true) r`, [p2.id]).catch((e) => e);
+  ok(rr?.hint === 'stock_insuficiente' || rr?.rows, 'completar la reserva sin stock nuevo no inventa unidades');
+  ok((await disp(A)) === '10/10/0', 'la reserva sigue en 2 para el pedido 2');
+
+  // Las salidas manuales respetan lo reservado y exigen ubicación
+  const vale = (uid, items, exigir = true) => por(uid, `select * from crear_vale_despacho($1::jsonb, NULL, NULL, 'prueba', NULL, $2)`, [JSON.stringify(items), exigir]);
+  ok((await fallo(() => vale(encargado2, [{ material_id: A.id, cantidad_entregada: 1 }])))?.hint === 'datos', 'salida sin ubicación → datos («elige de qué ubicación sale»)');
+  const e2 = await fallo(() => vale(encargado2, [{ material_id: A.id, cantidad_entregada: 1, ubicacion_id: U1 }]));
+  ok(e2?.hint === 'stock_insuficiente' && e2.detail?.includes('reservado') && (await stockDe(A.id)) === 10, 'salida manual de lo reservado → stock_insuficiente, y dice cuánto hay reservado');
+  ok((await fallo(() => vale(encargado2, [{ material_id: B.id, cantidad_entregada: 3, ubicacion_id: U3 }])))?.hint === 'stock_insuficiente', 'salida manual que pisa una reserva (B: 5 − 3 reservado) → rechazada');
+  const vm = await vale(encargado2, [{ material_id: B.id, cantidad_entregada: 2, ubicacion_id: U3 }]);
+  const vi = await t.una(`select ubicacion_id from vales_despacho_items where vale_id = $1`, [vm.rows[0].o_vale_id]);
+  ok((await stockDe(B.id)) === 3 && (await enUb(B.id, U3)) === 3 && vi.ubicacion_id === U3, 'salida manual con ubicación: descuenta de ESA ubicación y la deja en el vale');
+  ok((await fallo(() => vale(encargado2, [{ material_id: B.id, cantidad_entregada: 1, ubicacion_id: U1 }])))?.hint === 'stock_insuficiente', 'salida desde una ubicación donde no hay → rechazada (nada se descuenta)');
+
+  // Picking: dos personas no preparan el mismo pedido
+  ok((await t.codigo(() => ini(oficina2, p1.id))) === '42501', 'Oficina técnica no prepara pedidos → 42501');
+  const i1 = await ini(bodeguero2, p1.id);
+  const L = await lineas(p1.id);
+  ok(i1.estado === 'en_picking' && i1.lineas === 3 && L.map((x) => x.ub).join() === 'PK-U1,PK-U2,PK-U3' && L.map((x) => x.sug).join() === '6,2,3', 'la lista sale ordenada por ubicación: U1×6, U2×2, U3×3');
+  const e3 = await fallo(() => ini(ayudante2, p1.id));
+  ok(e3?.hint === 'estado' && e3.message.includes('Lo está preparando'), 'una segunda persona no puede preparar el mismo pedido');
+  const i1b = await ini(bodeguero2, p1.id);
+  ok(i1b.retomado === true && (await lineas(p1.id)).length === 3, 'la misma persona lo retoma sin duplicar líneas');
+  ok((await fallo(() => conf(ayudante2, L[0].id, 6)))?.hint === 'estado', 'otra persona no confirma líneas ajenas');
+
+  // Confirmar: validar lo escaneado
+  ok((await fallo(() => conf(bodeguero2, L[0].id, 6, 'PK-U2', 'PK-A')))?.hint === 'datos', 'ubicación escaneada equivocada → rechazada');
+  ok((await fallo(() => conf(bodeguero2, L[0].id, 6, 'PK-U1', 'PK-B')))?.hint === 'datos', 'material escaneado equivocado → rechazado');
+  ok((await fallo(() => conf(bodeguero2, L[0].id, 7)))?.hint === 'datos', 'no se prepara más de lo sugerido');
+  const c1 = await conf(bodeguero2, L[0].id, 6, 'U1-no', null).catch((e) => e);
+  ok(c1?.hint === 'datos', 'un código que no es de la línea no pasa');
+  const c1b = await conf(bodeguero2, L[0].id, 6, 'pk-u1', 'pk-a');
+  const c1c = await conf(bodeguero2, L[0].id, 6, 'PK-U1', 'PK-A');
+  ok(c1b.estado === 'preparada' && c1b.validacion === 'escaneo' && c1c.cantidad_preparada === 6, 'confirmar con escaneo (sin importar mayúsculas) y confirmar de nuevo da lo mismo (no suma 12)');
+  ok((await fallo(() => term(bodeguero2, p1.id)))?.message?.includes('Faltan 2'), 'no se termina con líneas sin confirmar');
+  const c2 = await conf(bodeguero2, L[1].id, 1, 'PK-U2', 'PK-A', 'estaba roto');
+  ok(c2.estado === 'faltante' && (await t.una(`select motivo_faltante m from picking_lineas where id = $1`, [L[1].id])).m === 'estaba roto', 'menos de lo sugerido = faltante con su motivo');
+  const c3 = await conf(bodeguero2, L[2].id, 3);
+  ok(c3.estado === 'preparada' && c3.validacion === 'manual' && c3.pendientes === 0, 'sin escaneo queda marcada «manual»');
+  ok((await stockDe(A.id)) === 10, 'preparar no toca el stock');
+  const tm = await term(bodeguero2, p1.id);
+  const tm2 = await term(bodeguero2, p1.id);
+  ok(tm.estado === 'preparado' && tm.con_faltante === true && tm.faltantes[0].falta === 1 && tm2.estado === 'preparado', 'terminar: queda «preparado», avisa el faltante (A: 1) y repetirlo no cambia nada');
+
+  // Despachar (parcial: saldo pendiente)
+  ok((await t.codigo(() => desp(ayudante2, p1.id))) === '42501', 'quien no preparó ni es Encargado no despacha → 42501');
+  const [d1, d1b] = await Promise.all([fallo(() => desp(bodeguero2, p1.id)), fallo(() => desp(bodeguero2, p1.id))]);
+  ok([d1, d1b].filter((x) => x === null).length === 1 && [d1, d1b].some((x) => x?.hint === 'estado'), 'despachar dos veces a la vez: solo una pasa, la otra recibe «estado»');
+  const pp = await t.una(`select estado, vale_despacho_id, cerrado_con_faltante f from pedidos_bodega where id = $1`, [p1.id]);
+  ok(pp.estado === 'aprobado' && pp.f === false, 'despacho parcial dejando saldo: el pedido vuelve a «aprobado» con su saldo');
+  ok((await stockDe(A.id)) === 3 && (await enUb(A.id, U1)) === 0 && (await enUb(A.id, U2)) === 3 && (await stockDe(B.id)) === 0 && (await descuadre()) === 0, 'el stock bajó SOLO una vez y de cada ubicación (A: 10→3, B: 3→0), sin descuadres');
+  const itA = await t.una(`select cantidad_despachada::float d, cantidad_reservada::float r from pedidos_bodega_items where pedido_id = $1 and material_id = $2`, [p1.id, A.id]);
+  ok(itA.d === 7 && itA.r === 1 && (await disp(A)) === '3/3/0', 'A: despachado 7, saldo reservado 1; disponible 0 (1 de este pedido + 2 del otro)');
+  const vi2 = await t.db.query(`select count(*)::int n from vales_despacho_items where vale_id = $1 and ubicacion_id is not null`, [pp.vale_despacho_id]);
+  ok(vi2.rows[0].n === 3 && (await t.una(`select count(*)::int n from pedidos_bodega_vales where pedido_id = $1`, [p1.id])).n === 1, 'el vale lleva 3 líneas con su ubicación y queda ligado al pedido');
+  ok((await fallo(() => desp(bodeguero2, p1.id)))?.hint === 'estado' && (await stockDe(A.id)) === 3, 'despachar otra vez lo mismo → estado, sin descontar de nuevo');
+
+  // Segunda entrega: el saldo
+  const i2 = await ini(bodeguero2, p1.id);
+  const L2 = await lineas(p1.id);
+  ok(i2.lineas === 1 && L2[0].ub === 'PK-U2' && L2[0].sug === 1, 'el saldo (1) se prepara desde donde queda stock');
+  await conf(bodeguero2, L2[0].id, 1, 'PK-U2', 'PK-A'); await term(bodeguero2, p1.id);
+  const d2 = await desp(bodeguero2, p1.id);
+  const pf = await t.una(`select estado, cerrado_con_faltante f from pedidos_bodega where id = $1`, [p1.id]);
+  ok(d2.o_estado === 'despachado' && d2.o_completo === true && pf.estado === 'despachado' && pf.f === false && (await stockDe(A.id)) === 2 && (await t.una(`select count(*)::int n from pedidos_bodega_vales where pedido_id = $1`, [p1.id])).n === 2, 'completar el saldo cierra el pedido: 2 vales y A queda en 2');
+
+  // Cerrar con faltante libera lo que quedaba reservado
+  const p3 = await pedido(superv, [[C, 6]]);
+  await apr(encargado2, p3.id); await ini(bodeguero2, p3.id);
+  const L3 = await lineas(p3.id);
+  await conf(bodeguero2, L3[0].id, 4, 'PK-U2', 'PK-C', 'no estaban todos'); await term(bodeguero2, p3.id);
+  const d3 = await desp(bodeguero2, p3.id, true);
+  const f3 = await t.una(`select estado, cerrado_con_faltante f from pedidos_bodega where id = $1`, [p3.id]);
+  ok(d3.o_estado === 'despachado' && d3.o_completo === false && f3.f === true && (await disp(C)) === '6/0/6', 'cerrar con faltante: despachado, marcado con faltante y la reserva de lo no entregado se libera (C 6/0/6)');
+
+  // Rechazar y cancelar liberan
+  const p4 = await pedido(superv, [[C, 5]]);
+  await apr(encargado2, p4.id);
+  ok((await disp(C)) === '6/5/1', 'pedido aprobado reserva 5 de C');
+  ok((await t.codigo(() => por(bodeguero2, `select rechazar_pedido_bodega($1, 'x')`, [p4.id]))) === '42501', 'un bodeguero no rechaza → 42501');
+  await por(encargado2, `select rechazar_pedido_bodega($1, 'sin presupuesto')`, [p4.id]);
+  ok((await est(p4.id)) === 'rechazado' && (await disp(C)) === '6/0/6' && (await t.una(`select motivo_rechazo m from pedidos_bodega where id = $1`, [p4.id])).m === 'sin presupuesto', 'rechazar libera la reserva y guarda el motivo');
+  const p5 = await pedido(superv, [[C, 5]]);
+  await apr(encargado2, p5.id);
+  ok((await t.codigo(() => por(bodeguero2, `select cancelar_pedido_bodega($1)`, [p5.id]))) === '42501', 'otra persona no cancela un pedido ajeno → 42501');
+  await por(superv, `select cancelar_pedido_bodega($1)`, [p5.id]);
+  ok((await est(p5.id)) === 'cancelado' && (await disp(C)) === '6/0/6', 'quien pidió cancela su pedido aprobado y se libera la reserva');
+  ok((await fallo(() => por(superv, `select cancelar_pedido_bodega($1)`, [p5.id])))?.hint === 'estado', 'cancelar dos veces → estado');
+
+  // Liberar el picking
+  const p6 = await pedido(superv, [[C, 3]]);
+  await apr(encargado2, p6.id); await ini(bodeguero2, p6.id);
+  ok((await t.codigo(() => por(ayudante2, `select liberar_picking($1)`, [p6.id]))) === '42501', 'quien no lo prepara no lo libera → 42501');
+  const lb = (await por(encargado2, `select liberar_picking($1) r`, [p6.id])).rows[0].r;
+  ok(lb.estado === 'aprobado' && (await lineas(p6.id)).length === 0, 'el Encargado libera el picking: vuelve a «aprobado» y se descarta la lista');
+  ok((await ini(ayudante2, p6.id)).estado === 'en_picking', 'y ahora otra persona lo puede tomar');
+  await por(encargado2, `select cancelar_pedido_bodega($1)`, [p6.id]);
+  ok((await est(p6.id)) === 'cancelado' && (await lineas(p6.id)).length === 0 && (await disp(C)) === '6/0/6', 'cancelar en picking descarta la lista y libera la reserva');
+
+  // Dos pedidos en preparación no se reparten las mismas unidades
+  const p7 = await pedido(superv, [[C, 4]]); const p8 = await pedido(superv, [[C, 2]]);
+  await apr(encargado2, p7.id); await apr(encargado2, p8.id);
+  await ini(bodeguero2, p7.id); await ini(ayudante2, p8.id);
+  const sumaC = Number((await t.una(`select coalesce(sum(cantidad_sugerida), 0) s from picking_lineas where material_id = $1 and not despachada`, [C.id])).s);
+  ok(sumaC === 6 && (await enUb(C.id, U2)) === 6, 'dos pedidos preparándose a la vez suman 6 sobre 6 que hay en U2 (nadie toma lo del otro)');
+  const p9 = await pedido(superv, [[C, 1]]);
+  ok((await fallo(() => apr(encargado2, p9.id)))?.hint === 'stock_insuficiente', 'con todo reservado, un pedido más no se puede aprobar');
+  await por(encargado2, `select cancelar_pedido_bodega($1)`, [p7.id]); await por(encargado2, `select cancelar_pedido_bodega($1)`, [p8.id]);
+  await por(encargado2, `select cancelar_pedido_bodega($1)`, [p9.id]);
+  ok((await disp(C)) === '6/0/6', 'cancelar libera todo');
+
+  // Ítem sin material y envoltorio antiguo
+  const p10 = await pedido(superv, [[C, 1]]);
+  await t.crear('pedidos_bodega_items', { pedido_id: p10.id, material_id: null, codigo: 'X', descripcion: 'sin catálogo', cantidad_pedida: 1 });
+  ok((await fallo(() => apr(encargado2, p10.id)))?.hint === 'datos', 'un ítem sin material del catálogo no se puede reservar');
+  await por(encargado2, `select cancelar_pedido_bodega($1)`, [p10.id]);
+  ok((await fallo(() => rpc(`select * from despachar_pedido_bodega($1)`, [p2.id])))?.hint === 'estado', 'despachar_pedido_bodega (nombre antiguo) ya no despacha sin picking');
+  ok((await descuadre()) === 0, 'tras todo el picking no hay descuadres de stock por ubicación');
+}
+
+// Picking: lectura de lo escaneado (lógica pura de la pantalla del celular)
+console.log('\nPicking — lectura de escaneo');
+{
+  const { leerEscaneo, resumenLineas, siguientePendiente, sinReservar, ESTADO_PEDIDO } = await import('../lib/picking/pedido.ts');
+  const L = { ub_codigo: 'A-02', codigo: 'CAB-12' };
+  ok(leerEscaneo(L, 'U:A-02').tipo === 'ubicacion' && leerEscaneo(L, 'u:a-02').tipo === 'ubicacion', 'QR de la ubicación correcta (sin importar mayúsculas)');
+  ok(leerEscaneo(L, 'M:CAB-12').tipo === 'material' && leerEscaneo(L, ' cab-12 ').tipo === 'material', 'material por QR y por pistola (código pelado)');
+  ok(leerEscaneo(L, 'A-02').tipo === 'ubicacion', 'código pelado que es la ubicación de la línea');
+  ok(leerEscaneo(L, 'U:B-01').tipo === null && leerEscaneo(L, 'U:B-01').error.includes('A-02'), 'ubicación equivocada: avisa cuál es la correcta');
+  ok(leerEscaneo(L, 'M:OTRO').tipo === null && leerEscaneo(L, 'ZZZ').tipo === null && leerEscaneo(L, '  ').tipo === null, 'material equivocado, código desconocido o vacío: no pasa');
+  ok(leerEscaneo(L, 'M:A-02').tipo === null, 'un QR de material con el código de la ubicación NO vale como ubicación');
+  const ls = [{ id: 1, estado: 'preparada' }, { id: 2, estado: 'pendiente' }, { id: 3, estado: 'faltante' }, { id: 4, estado: 'pendiente' }];
+  const r = resumenLineas(ls);
+  ok(r.total === 4 && r.hechas === 2 && r.pendientes === 2 && r.faltantes === 1, 'resumen de líneas: 2 de 4 hechas, 1 faltante');
+  ok(siguientePendiente(ls) === 2 && siguientePendiente(ls, 2) === 4 && siguientePendiente(ls, 4) === 2 && siguientePendiente([{ id: 1, estado: 'preparada' }]) === null, 'siguiente pendiente: avanza, da la vuelta y termina en null');
+  ok(sinReservar({ cantidad_pedida: 10, cantidad_reservada: 4, cantidad_despachada: 3 }) === 3 && sinReservar({ cantidad_pedida: 5 }) === 5 && sinReservar({ cantidad_pedida: 5, cantidad_reservada: 5 }) === 0, 'cuánto falta reservar de un ítem');
+  ok(Object.keys(ESTADO_PEDIDO).join() === 'pendiente,aprobado,en_picking,preparado,despachado,rechazado,cancelado', 'hay texto para cada estado del pedido');
 }
 
 // Formulario de ingresos (lógica pura) y espejo de permisos
