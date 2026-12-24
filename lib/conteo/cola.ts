@@ -18,7 +18,7 @@ export interface LineaCola {
   material_id: number | null
   etiqueta: string                 // lo que se ve en la lista: «CAB-12 · Cable 2,5 mm»
   cantidad: number
-  modo: 'reemplazar' | 'sumar'
+  modo: 'nuevo' | 'reemplazar' | 'sumar'   // «nuevo» solo lo usa el Proyecto de inventario: falla si ya hay conteo (no pisa en silencio)
   codigo_texto?: string | null
   descripcion_texto?: string | null
   creado_en: number
@@ -26,6 +26,13 @@ export interface LineaCola {
   intentos: number
   error?: string
   aviso?: string                   // ej. «reemplazó 7 contados por Ana»
+  hint?: string                    // código de la regla que lo rechazó (ej. 'ya_contado'), para ofrecer qué hacer
+  // Solo Proyecto de inventario (el conteo suelto no los manda):
+  estado_item?: 'bueno' | 'danado' | 'obsoleto'
+  nota?: string | null
+  foto_path?: string | null
+  propuesto_id?: number | null
+  ronda?: number                   // ronda del conteo en que se tomó (para no confundir un reconteo con el conteo anterior)
 }
 
 export interface Almacen {
@@ -91,7 +98,7 @@ export async function enviarPendientes(
       res === 'guardada'
         ? { ...l, estado: 'guardada' as const, intentos: l.intentos + 1, error: undefined, aviso: avisoDe(r?.json) }
         : res === 'rechazada'
-          ? { ...l, estado: 'rechazada' as const, intentos: l.intentos + 1, error: String(r?.json?.error ?? 'El servidor no aceptó la línea.') }
+          ? { ...l, estado: 'rechazada' as const, intentos: l.intentos + 1, error: String(r?.json?.error ?? 'El servidor no aceptó la línea.'), hint: typeof r?.json?.hint === 'string' ? r.json.hint : undefined }
           : { ...l, intentos: l.intentos + 1 }
     ))
     const nueva = escribirCola(a, sesion, actual)   // (no dentro de alCambiar?.(): ahí no se evaluaría sin callback)
@@ -110,6 +117,11 @@ export function descartarRechazada(a: Almacen, sesion: number, clientId: string)
 /** Una rechazada se puede reintentar (ej. reabrieron la ubicación): vuelve a pendiente. */
 export function reintentarRechazada(a: Almacen, sesion: number, clientId: string): LineaCola[] {
   return escribirCola(a, sesion, leerCola(a, sesion).map(l => l.client_id === clientId && l.estado === 'rechazada' ? { ...l, estado: 'pendiente' as const, error: undefined } : l))
+}
+
+/** Una rechazada por «ya contado» se reenvía con otro modo (sumar o reemplazar): vuelve a pendiente. */
+export function reenviarConModo(a: Almacen, sesion: number, clientId: string, modo: 'reemplazar' | 'sumar'): LineaCola[] {
+  return escribirCola(a, sesion, leerCola(a, sesion).map(l => l.client_id === clientId && l.estado === 'rechazada' ? { ...l, modo, estado: 'pendiente' as const, error: undefined, hint: undefined } : l))
 }
 
 /** Lo que ESTE aparato ya contó de un material en una ubicación (pendientes + guardadas vigentes), para avisar aun sin señal. */

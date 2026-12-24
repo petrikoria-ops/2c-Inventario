@@ -85,6 +85,7 @@ const BODEGA: DeptConfig = {
     { href: '/ingresos',              Icon: PackagePlus, titulo: 'Ingresos',              desc: 'Recepción de mercadería con guía',    modulo: 'materiales',   acento: A.azul },
     { href: '/picking',               Icon: ListChecks,  titulo: 'Preparar pedidos',      desc: 'Picking por ubicación y despacho',    modulo: 'pedidos_bodega', acento: A.naranja },
     { href: '/conteo',                Icon: ClipboardCheck, titulo: 'Conteo de inventario', desc: 'Contar por estante desde el celular', modulo: 'materiales',   acento: A.verde },
+    { href: '/inventario',            Icon: ClipboardList, titulo: 'Proyecto de inventario', desc: 'Planificar y contar el inventario general', modulo: 'inventario_general', acento: A.teal },
   ],
   herramientas: [
     { titulo: 'Inventario', items: [

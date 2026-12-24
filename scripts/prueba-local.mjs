@@ -1124,6 +1124,29 @@ console.log('\nConteo — cola del celular');
   ok(!leerCola(alm, 1).some((l) => l.client_id === 'c'), 'o descartar (solo las rechazadas)');
   ok(contadoLocal([{ ...L('x'), estado: 'guardada', cantidad: 4, modo: 'reemplazar' }, { ...L('y'), estado: 'pendiente', cantidad: 2, modo: 'sumar' }], 10, 5) === 6, 'contadoLocal: reemplazar 4 + sumar 2 = 6 (sirve para avisar sin señal)');
   ok(contadoLocal([], 10, 5) === null, 'contadoLocal sin nada → null');
+
+  // Proyecto de inventario: la misma cola, con modo «nuevo», motivo de rechazo y reenvío con otro modo
+  const { reenviarConModo } = await import('../lib/conteo/cola.ts');
+  const { almacenDeInventario } = await import('../lib/inventario/cola.ts');
+  const memI = new Map();
+  const crudo = { getItem: (k) => memI.get(k) ?? null, setItem: (k, v) => memI.set(k, v) };
+  const almI = almacenDeInventario(crudo);
+  agregarLinea(crudo, 7, L('suelto', { sesion_id: 7 }));
+  agregarLinea(almI, 7, L('inv', { sesion_id: 7, modo: 'nuevo', estado_item: 'danado', nota: 'caja rota' }));
+  ok(leerCola(crudo, 7).length === 1 && leerCola(almI, 7).length === 1 && leerCola(almI, 7)[0].client_id === 'inv', 'el proyecto de inventario y un conteo suelto con el mismo número NO comparten cola en el celular');
+  ok(memI.has('inventario:conteo:cola:v1:7') && memI.has('conteo:cola:v1:7'), 'cada uno guarda con su propia clave');
+  const rc = await enviarPendientes(almI, 7, async () => ({ status: 400, json: { error: 'Ya se contó aquí (5 por Ana): elige sumar o corregir', hint: 'ya_contado' } }));
+  const rech = leerCola(almI, 7)[0];
+  ok(rc.rechazadas === 1 && rech.estado === 'rechazada' && rech.hint === 'ya_contado' && rech.estado_item === 'danado', 'ya_contado: queda rechazada con su motivo, conserva estado y nota');
+  reenviarConModo(almI, 7, 'inv', 'sumar');
+  const vuelta = leerCola(almI, 7)[0];
+  ok(vuelta.estado === 'pendiente' && vuelta.modo === 'sumar' && !vuelta.error && !vuelta.hint && vuelta.client_id === 'inv', 'elegir «sumar» la deja pendiente con el mismo client_id (no se duplica) y sin el motivo anterior');
+  let cuerpo = null;
+  await enviarPendientes(almI, 7, async (l) => { cuerpo = l; return { status: 200, json: { repetido: false } }; });
+  ok(cuerpo.modo === 'sumar' && cuerpo.nota === 'caja rota' && leerCola(almI, 7)[0].estado === 'guardada', 'se reenvía con el modo elegido y la nota, y queda guardada');
+  reenviarConModo(almI, 7, 'inv', 'reemplazar');
+  ok(leerCola(almI, 7)[0].estado === 'guardada', 'reenviar solo afecta a las rechazadas (una guardada no se toca)');
+  ok(contadoLocal([{ ...L('n1'), estado: 'pendiente', cantidad: 4, modo: 'nuevo' }], 10, 5) === 4, 'contadoLocal trata «nuevo» como el primer conteo');
   const { buscarExacto, buscarTexto, estaVencido, guardarCatalogo, leerCatalogo, VIGENCIA_MS } = await import('../lib/conteo/catalogoLocal.ts');
   const cat = [{ id: 1, codigo: 'CAB-12', descripcion: 'Cable 2,5 mm² negro', unidad: 'm' }, { id: 2, codigo: 'CAB-120', descripcion: 'Cable 4 mm² rojo', unidad: 'm' }, { id: 3, codigo: 'TOR-1', descripcion: 'Tornillo cabeza plana', unidad: 'un' }];
   ok(buscarExacto(cat, ' cab-12 ')?.id === 1 && buscarExacto(cat, 'CAB-1') === null, 'catálogo local: código exacto sin importar mayúsculas (y CAB-1 no es CAB-12)');
@@ -1219,6 +1242,458 @@ console.log('\nTemas — Clásico idéntico a hoy y contraste');
   }
   ok(sobreSup.length === 0, `texto de estado sobre la superficie oscura legible (≥ 3,8:1)${sobreSup.length ? ' — ' + sobreSup.join('; ') : ''}`);
   ok(['bg-red-600', 'bg-emerald-600', 'bg-red-700', 'bg-emerald-700'].every((c) => !((c.split('-')[1] + '-' + c.split('-')[2]) in dEs.bg)), 'los rellenos fuertes (500-700, con texto blanco) no cambian en oscuro');
+}
+
+// ── Proyecto de inventario (bodega) ──────────────────────────────────────────────────────────────
+// Como siempre: PGlite es UNA conexión; el «doble clic» corre en fila (valida la lógica y el candado de estado,
+// no el bloqueo FOR UPDATE entre conexiones reales).
+console.log('\nProyecto de inventario');
+{
+  const { MODULOS: MODS, NOMBRE_MODULO: NOMS } = await import('../lib/auth/permisos.ts');
+  const { funcionDeRuta: fdr } = await import('../lib/modulos/catalogo.ts');
+  const bod3  = await t.usuario('maestro', { departamento: 'bodega', puesto: 'Bodeguero' });        // zona B
+  const ajeno = await t.usuario('maestro', { departamento: 'bodega', puesto: 'Bodeguero' });        // sin asignar
+  const nombreDe = async (id) => (await t.una(`select nombre_completo n from perfiles where id = $1`, [id])).n;
+  const uA1 = await nuevaUb('IV-A1'); const uA2 = await nuevaUb('IV-A2'); const uB1 = await nuevaUb('IV-B1'); const uB2 = await nuevaUb('IV-B2');
+  const sinUbic = (await t.una(`select id from ubicaciones where codigo = 'SIN-UBICAR'`)).id;
+  const entrada = (m, ub, n) => rpc(`select * from registrar_movimiento($1, 'entrada', $2, null, null, null, null, false, null, $3)`, [m.id, n, ub]);
+  const IM1 = await material('IV-M1', 0); await entrada(IM1, uA1, 10);
+  const IM2 = await material('IV-M2', 0); await entrada(IM2, uA1, 5);
+  const IM3 = await material('IV-M3', 0); await entrada(IM3, uB1, 4);
+  const IM4 = await material('IV-M4', 0); await entrada(IM4, uB1, 6);      // no se contará: decisión «dejar»
+  const IM5 = await material('IV-M5', 0); await entrada(IM5, uA2, 3);      // ubicación vacía: decisión «cero»
+  const IM6 = await material('IV-M6', 8);                                  // solo «sin ubicar»
+  await rpc(`select * from registrar_movimiento($1, 'entrada', 1)`, [IM6.id]); await rpc(`select * from registrar_movimiento($1, 'salida', 1)`, [IM6.id]);
+  const F = (q, a = []) => fallo(() => por(encargado2, q, a));
+
+  // ── Permisos del módulo y folio ────────────────────────────────────────────────────────────────
+  ok(MODS.includes('inventario_general') && NOMS.inventario_general === 'Proyecto de inventario', 'inventario_general está en MODULOS y NOMBRE_MODULO');
+  ok(fdr('/inventario/3') === 'inventario_general', '/inventario pertenece al módulo (en desarrollo por defecto)');
+  ok((await t.una(`select count(*)::int n from permisos_puesto where departamento = 'bodega' and modulo = 'inventario_general'`)).n === 5, 'la migración siembra el módulo para los 5 puestos de bodega');
+  ok((await t.una(`select count(*)::int n from permisos_puesto where departamento = 'bodega' and modulo = 'inventario_general' and modificar`)).n === 3, 'armar plan y zonas (modificar): Chofer-bodeguero, Encargado y Ayudante de encargado');
+  ok((await rpc(`select siguiente_folio('CT') f`)).rows[0].f.startsWith('CT-') && (await rpc(`select siguiente_folio('IN') f`)).rows[0].f.startsWith('IN-'), 'siguiente_folio conserva CT e IN al sumar INV');
+  ok((await t.codigo(() => rpc(`select siguiente_folio('XX')`))) === '22023', 'un prefijo desconocido sigue rechazándose');
+
+  // ── Crear el proyecto ──────────────────────────────────────────────────────────────────────────
+  const cid = nuevoId();
+  const crearP = (uid, id = cid) => por(uid, `select * from inventario_crear_proyecto($1, 'Inventario general 2026', $2, $3, '2026-01-05', '2026-01-20', 'Toda la bodega', 'nota', true, 5, 1)`, [id, bodegaId2, encargado2]);
+  ok((await t.codigo(() => crearP(contador2))) === '42501', 'un Ayudante de bodega no crea inventarios → 42501');
+  ok((await t.codigo(() => crearP(oficina2))) === '42501', 'Oficina técnica tampoco → 42501');
+  const p = (await crearP(ayudante2)).rows[0];
+  ok(p.folio === `INV-${anio}-001` && p.estado === 'borrador' && p.tolerancia_pct == 5, `se crea ${p.folio} en borrador con su tolerancia`);
+  ok((await crearP(ayudante2)).rows[0].id === p.id && (await t.una(`select count(*)::int n from inventario_proyectos where client_id = $1`, [cid])).n === 1, 'doble clic en «crear»: el mismo client_id no duplica');
+  const et = (await por(ayudante2, `select * from inventario_etapas($1)`, [p.id])).rows;
+  ok(et.length === 8 && et.filter((e) => e.o_modo === 'calculada').map((e) => e.o_orden).join() === '4,5,6,7', 'nacen las 8 etapas; la 4 a la 7 son calculadas');
+  await por(ayudante2, `select inventario_actualizar_etapa($1, $2, '2026-01-06', 40, 'avanzando')`, [et[0].o_id, bodeguero2]);
+  ok(Number((await por(ayudante2, `select * from inventario_etapas($1)`, [p.id])).rows[0].o_pct) === 40, 'una etapa manual guarda su % y responsable');
+  ok((await fallo(() => por(ayudante2, `select inventario_actualizar_etapa($1, null, null, 50)`, [et[3].o_id])))?.hint === 'datos', 'el % de una etapa calculada no se escribe a mano');
+  ok((await t.codigo(() => por(contador2, `select inventario_actualizar_etapa($1, null, null, 50)`, [et[0].o_id]))) === '42501', 'un Ayudante de bodega no edita el plan → 42501');
+  ok((await por(ajeno, `select * from inventario_proyectos`)).rows.length === 0, 'quien no participa no ve el proyecto');
+  ok((await t.codigo(() => por(ajeno, `select * from inventario_etapas($1)`, [p.id]))) === '42501', 'ni sus etapas → 42501');
+  ok((await t.codigo(() => por(bodeguero2, `insert into inventario_proyectos (folio, nombre, lugar_id) values ('X', 'Hack', $1)`, [bodegaId2]))) === '42501', 'no se escribe el proyecto directo → 42501');
+
+  // ── Zonas ──────────────────────────────────────────────────────────────────────────────────────
+  const zonaA = (await por(ayudante2, `select inventario_guardar_zona($1, null, 'Zona A', array[$2::bigint, $3::bigint], array[$4::uuid, $5::uuid]) z`, [p.id, uA1, uA2, bodeguero2, contador2])).rows[0].z;
+  const zonaB = (await por(ayudante2, `select inventario_guardar_zona($1, null, 'Zona B', array[$2::bigint, $3::bigint], array[$4::uuid]) z`, [p.id, uB1, uB2, bod3])).rows[0].z;
+  ok((await fallo(() => por(ayudante2, `select inventario_guardar_zona($1, null, 'Zona C', array[$2::bigint], '{}')`, [p.id, uA1])))?.hint === 'datos', 'una ubicación no puede estar en dos zonas');
+  ok((await fallo(() => por(ayudante2, `select inventario_guardar_zona($1, null, 'Zona C', array[$2::bigint], '{}')`, [p.id, sinUbic])))?.hint === 'datos', 'SIN-UBICAR no es una zona contable');
+  ok((await fallo(() => por(ayudante2, `select inventario_guardar_zona($1, null, 'zona a', array[999999::bigint], '{}')`, [p.id])))?.hint === 'datos', 'una ubicación inexistente se rechaza');
+  ok((await t.codigo(() => por(contador2, `select inventario_guardar_zona($1, null, 'Zona D', array[$2::bigint], '{}')`, [p.id, uA1]))) === '42501', 'armar zonas exige gestionar ubicaciones → 42501');
+  const vacio = (await por(ayudante2, `select * from inventario_crear_proyecto($1, 'Sin zonas', $2)`, [nuevoId(), bodegaId2])).rows[0];
+  ok((await fallo(() => por(ayudante2, `select inventario_cambiar_estado($1, 'en_preparacion')`, [vacio.id])))?.hint === 'estado', 'sin zonas con ubicaciones no pasa a preparación');
+  ok((await fallo(() => por(ayudante2, `select inventario_cambiar_estado($1, 'en_conteo')`, [p.id])))?.hint === 'estado', 'de borrador no se salta a «en conteo»');
+  await por(ayudante2, `select inventario_cambiar_estado($1, 'en_preparacion')`, [p.id]);
+  const pc = (await por(ayudante2, `select * from inventario_cambiar_estado($1, 'en_conteo')`, [p.id])).rows[0];
+  ok(pc.estado === 'en_conteo' && pc.sesion_id && pc.fecha_real_inicio, 'en conteo: se crea la sesión de conteo y la fecha real de inicio');
+  ok((await t.una(`select count(*)::int n from conteo_asignados where sesion_id = $1`, [pc.sesion_id])).n === 3, 'las personas de las zonas quedan asignadas al conteo');
+  ok((await por(bod3, `select * from inventario_proyectos`)).rows.length === 1, 'una persona asignada a una zona sí ve el proyecto');
+
+  // ── Contar en la zona ──────────────────────────────────────────────────────────────────────────
+  const lin = async (uid, ub, mat, cant, modo = 'nuevo', id = nuevoId(), x = {}) =>
+    (await por(uid, `select inventario_guardar_linea($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) r`, [id, p.id, ub, mat, cant, modo, x.estado ?? 'bueno', x.nota ?? null, x.foto ?? null, x.prop ?? null])).rows[0].r;
+  const activas = async (ub, mat) => (await t.una(`select count(*)::int n, coalesce(sum(cantidad), 0) s from conteo_lineas where sesion_id = $1 and ubicacion_id = $2 and material_id = $3 and not anulada`, [pc.sesion_id, ub, mat]));
+  const r1 = await lin(bodeguero2, uA1, IM1.id, 8, 'nuevo', nuevoId(), { estado: 'danado', nota: 'caja golpeada', foto: `${p.id}/m1.jpg` });
+  const l1 = await t.una(`select estado_item, nota, foto_path from conteo_lineas where id = $1`, [r1.linea_id]);
+  ok(Number(r1.total) === 8 && l1.estado_item === 'danado' && l1.nota === 'caja golpeada' && l1.foto_path === `${p.id}/m1.jpg`, 'la línea guarda cantidad, estado, nota y foto');
+  ok(!Object.keys(r1).some((k) => /stock|sistema/i.test(k)), 'la respuesta del conteo NO trae stock del sistema (ciego)');
+  ok((await fallo(() => lin(bodeguero2, uA1, IM2.id, 1, 'nuevo', nuevoId(), { foto: '999/x.jpg' })))?.hint === 'datos', 'una foto de otro proyecto se rechaza');
+  ok((await fallo(() => lin(bodeguero2, uA1, IM2.id, 1, 'nuevo', nuevoId(), { estado: 'roto' })))?.hint === 'datos', 'un estado fuera de bueno/dañado/obsoleto se rechaza');
+  ok((await fallo(() => lin(bodeguero2, uA1, IM2.id, -1)))?.hint === 'datos', 'una cantidad negativa se rechaza');
+  ok((await t.codigo(() => lin(bod3, uA1, IM1.id, 3))) === '42501', 'alguien de OTRA zona no cuenta aquí → 42501');
+  ok((await t.codigo(() => lin(ajeno, uA1, IM1.id, 3))) === '42501', 'alguien sin asignar no cuenta → 42501');
+  ok((await t.codigo(() => lin(oficina2, uA1, IM1.id, 3))) === '42501', 'Oficina técnica no cuenta → 42501');
+  ok((await t.codigo(() => por(bod3, `select guardar_conteo_linea($1, $2, $3, $4, 1, 'reemplazar')`, [nuevoId(), pc.sesion_id, uA1, IM1.id]))) === '42501', 'la zona también se exige llamando directo a guardar_conteo_linea → 42501');
+  // Dos personas contando lo mismo
+  ok((await fallo(() => lin(contador2, uA1, IM1.id, 9)))?.hint === 'ya_contado', 'dos personas, lo mismo: el segundo recibe «ya contado», no se duplica en silencio');
+  const rr = await lin(contador2, uA1, IM1.id, 9, 'reemplazar');
+  ok(Number(rr.anterior.cantidad) === 8 && rr.anterior.por === await nombreDe(bodeguero2), 'al corregir, avisa lo que había y quién lo contó');
+  ok((await activas(uA1, IM1.id)).n === 1 && Number((await activas(uA1, IM1.id)).s) === 9, 'tras corregir queda UNA línea activa con el total correcto (la anterior queda en el historial)');
+  const idM2 = nuevoId();
+  await lin(bodeguero2, uA1, IM2.id, 3, 'nuevo', idM2);
+  const rep = await lin(bodeguero2, uA1, IM2.id, 3, 'nuevo', idM2);
+  ok(rep.repetido === true && (await activas(uA1, IM2.id)).n === 1 && Number((await activas(uA1, IM2.id)).s) === 3, 'sin señal: reintentar con el mismo id no duplica');
+  const rs = await lin(contador2, uA1, IM2.id, 2, 'sumar');
+  ok(Number(rs.total) === 5 && Number((await activas(uA1, IM2.id)).s) === 5, 'sumar: «encontré 2 más» deja el total en 5');
+  ok((await t.codigo(() => por(bodeguero2, `select * from inventario_revision($1)`, [p.id]))) === '42501', 'el contador no ve la revisión (diferencias) → 42501');
+  ok((await por(bodeguero2, `select * from inventario_decisiones`)).rows.length === 0 && (await por(bodeguero2, `select * from inventario_bitacora`)).rows.length === 0, 'ni decisiones ni bitácora (RLS)');
+
+  // Ubicación vacía
+  ok((await fallo(() => por(bodeguero2, `select inventario_marcar_vacia($1, $2)`, [p.id, uA1])))?.hint === 'datos', 'no se marca «vacía» una ubicación que ya tiene líneas');
+  ok((await t.codigo(() => por(bodeguero2, `select inventario_marcar_vacia($1, $2)`, [p.id, uB1]))) === '42501', 'ni una ubicación de otra zona → 42501');
+  await por(bodeguero2, `select inventario_marcar_vacia($1, $2)`, [p.id, uA2]);
+  const cuA2 = await t.una(`select vacia, terminada from conteo_ubicaciones where sesion_id = $1 and ubicacion_id = $2`, [pc.sesion_id, uA2]);
+  ok(cuA2.vacia && cuA2.terminada, 'una ubicación vacía queda revisada');
+  ok((await fallo(() => lin(bodeguero2, uA2, IM5.id, 1)))?.hint === 'estado', 'en una ubicación vacía no se cuenta hasta desmarcarla');
+  await por(bodeguero2, `select inventario_marcar_vacia($1, $2, false)`, [p.id, uA2]);
+  ok(!(await t.una(`select terminada from conteo_ubicaciones where sesion_id = $1 and ubicacion_id = $2`, [pc.sesion_id, uA2])).terminada, 'desmarcar la deja abierta');
+  await por(bodeguero2, `select inventario_marcar_vacia($1, $2)`, [p.id, uA2]);
+
+  // Zona B + productos nuevos
+  await lin(bod3, uB1, IM3.id, 7);
+  ok((await por(ajeno, `select * from inventario_buscar_parecidos($1, 'material iv-m1')`, [p.id]).catch((e) => ({ err: e.code }))).err === '42501', 'quien no está en el inventario no busca parecidos → 42501');
+  const par = (await por(bod3, `select * from inventario_buscar_parecidos($1, 'material iv-m1')`, [p.id])).rows;
+  ok(par.length === 1 && par[0].o_tipo === 'material' && par[0].o_codigo === 'IV-M1' && !Object.keys(par[0]).some((k) => /stock/i.test(k)), 'buscar parecidos encuentra el del catálogo y no muestra stock');
+  const cat = await t.crear('categorias', { nombre: 'Eléctrico IV', prefijo_codigo: 'ELE' });
+  await material('ELE-005', 0);
+  const prop = (uid, desc, cat_ = null, id = nuevoId()) => por(uid, `select inventario_proponer($1, $2, $3, 'UN', $4, 'Marca X', null, null) r`, [id, p.id, desc, cat_]);
+  ok((await fallo(() => prop(bod3, 'Material IV-M1')))?.hint === 'existe', 'un producto que ya existe en el catálogo no se propone');
+  ok((await t.codigo(() => prop(ajeno, 'Cinta nueva')) ) === '42501', 'quien no cuenta no propone productos → 42501');
+  const idP1 = nuevoId();
+  const P1 = (await prop(bodeguero2, 'Cinta aislante 3M roja', cat.id, idP1)).rows[0].r;
+  ok(P1.propuesto_id && !P1.repetido && !P1.duplicado, 'se propone un producto nuevo (queda aparte del catálogo)');
+  ok((await prop(bodeguero2, 'Cinta aislante 3M roja', cat.id, idP1)).rows[0].r.repetido === true, 'reintento con el mismo id: no duplica');
+  const dupl = (await prop(bodeguero2, 'cinta AISLANTE 3m roja ', cat.id)).rows[0].r;
+  ok(dupl.duplicado === true && dupl.propuesto_id === P1.propuesto_id, 'otro igual (otra persona, otro id): se reutiliza el propuesto, no se duplica');
+  const P2 = (await prop(bod3, 'Conector alternativo XZ')).rows[0].r;
+  const P3 = (await prop(bod3, 'Producto raro sin marca')).rows[0].r;
+  await lin(bodeguero2, uA1, null, 4, 'nuevo', nuevoId(), { prop: P1.propuesto_id });
+  ok((await fallo(() => lin(bodeguero2, uA1, null, 1, 'nuevo', nuevoId(), { prop: P1.propuesto_id })))?.hint === 'ya_contado', 'un propuesto contado dos veces en el mismo lugar también avisa');
+  await lin(bod3, uB2, null, 2, 'nuevo', nuevoId(), { prop: P2.propuesto_id });
+  await lin(bod3, uB2, null, 1, 'nuevo', nuevoId(), { prop: P3.propuesto_id });
+  ok((await fallo(() => lin(bod3, uB2, IM1.id, 1, 'nuevo', nuevoId(), { prop: P3.propuesto_id })))?.hint === 'datos', 'o un material o un propuesto, no los dos');
+
+  // Terminar ubicaciones y zonas
+  ok((await t.codigo(() => por(bodeguero2, `select inventario_terminar_ubicacion($1, $2)`, [p.id, uB1]))) === '42501', 'nadie termina una ubicación de otra zona → 42501');
+  await por(bodeguero2, `select inventario_terminar_ubicacion($1, $2)`, [p.id, uA1]);
+  const zEst = async (zid) => (await por(encargado2, `select * from inventario_zonas($1)`, [p.id])).rows.find((z) => String(z.o_zona_id) === String(zid));
+  ok((await zEst(zonaA)).o_estado === 'contada' && (await zEst(zonaB)).o_estado === 'contando', 'estados de zona: A contada, B contando');
+  ok((await fallo(() => por(encargado2, `select inventario_aprobar_zona($1)`, [zonaB])))?.hint === 'estado', 'una zona que aún se cuenta no se aprueba');
+  ok((await fallo(() => por(encargado2, `select inventario_cambiar_estado($1, 'en_revision')`, [p.id])))?.hint === 'estado', 'con zonas sin contar no pasa a revisión');
+  await por(bod3, `select inventario_terminar_ubicacion($1, $2)`, [p.id, uB1]);
+  await por(bod3, `select inventario_terminar_ubicacion($1, $2)`, [p.id, uB2]);
+  ok((await t.codigo(() => por(ayudante2, `select inventario_cambiar_estado($1, 'en_revision')`, [p.id]))) === '42501', 'pasar a revisión es del jefe de bodega o Gerencia → 42501');
+  await por(encargado2, `select inventario_cambiar_estado($1, 'en_revision')`, [p.id]);
+  ok((await fallo(() => lin(bodeguero2, uA1, IM1.id, 1, 'reemplazar')))?.hint === 'estado', 'en revisión ya no se reciben líneas');
+  ok((await t.codigo(() => por(ayudante2, `select inventario_aprobar_zona($1)`, [zonaA]))) === '42501', 'aprobar zonas es del jefe → 42501');
+  await por(encargado2, `select inventario_aprobar_zona($1)`, [zonaA]);
+  await por(encargado2, `select inventario_aprobar_zona($1)`, [zonaB]);
+  ok((await zEst(zonaA)).o_estado === 'aprobada' && (await zEst(zonaB)).o_estado === 'aprobada', 'las dos zonas quedan aprobadas');
+  const e2 = (await por(encargado2, `select * from inventario_etapas($1)`, [p.id])).rows;
+  ok(Number(e2[3].o_pct) === 100 && Number(e2[5].o_pct) === 0 && Number(e2[6].o_pct) === 100, 'etapas calculadas con datos reales: conteo 100 %, productos nuevos 0 % (0 de 3), aprobación 100 % (2 de 2 zonas)');
+
+  // Cierre: cada requisito, uno por uno
+  ok((await t.codigo(() => por(ayudante2, `select cerrar_inventario($1)`, [p.id]))) === '42501', 'el Ayudante de encargado no cierra → 42501');
+  ok(/productos nuevos/.test((await F(`select cerrar_inventario($1)`, [p.id]))?.message ?? ''), 'no se cierra con productos propuestos sin resolver');
+  ok((await t.codigo(() => por(ayudante2, `select inventario_resolver_propuesto($1, 'descartar', null, null, 'duplicado')`, [P3.propuesto_id]))) === '42501', 'resolver productos es del jefe → 42501');
+  ok((await fallo(() => por(encargado2, `select inventario_resolver_propuesto($1, 'descartar')`, [P3.propuesto_id])))?.hint === 'datos', 'descartar exige motivo');
+  ok((await t.codigo(() => por(bodeguero2, `select inventario_siguiente_codigo($1)`, [cat.id]))) === '42501', 'la regla de código es del jefe → 42501');
+  ok((await por(encargado2, `select inventario_siguiente_codigo($1) c`, [cat.id])).rows[0].c === 'ELE-006', 'regla de código: PREFIJO-NNN con el siguiente al mayor existente (ELE-005 → ELE-006)');
+  const sinPref = await t.crear('categorias', { nombre: 'Sin prefijo IV' });
+  ok((await fallo(() => por(encargado2, `select inventario_siguiente_codigo($1)`, [sinPref.id])))?.hint === 'datos', 'una categoría sin prefijo no inventa código');
+  ok((await fallo(() => por(encargado2, `select inventario_resolver_propuesto($1, 'crear')`, [P2.propuesto_id])))?.hint === 'datos', 'crear sin categoría ni código se rechaza');
+  const rc = (await por(encargado2, `select inventario_resolver_propuesto($1, 'crear') r`, [P1.propuesto_id])).rows[0].r;
+  const matNuevo = await t.una(`select * from materiales where id = $1`, [rc.material_id]);
+  ok(rc.estado === 'creado' && matNuevo.codigo === 'ELE-006' && Number(matNuevo.stock_actual) === 0 && Number(matNuevo.precio_unitario) === 0, 'crear: material ELE-006 con stock 0 y sin precio');
+  ok((await t.una(`select count(*)::int n from movimientos where material_id = $1`, [matNuevo.id])).n === 0, 'crear no mueve stock (el stock entra con el ajuste del cierre)');
+  ok((await fallo(() => por(encargado2, `select inventario_resolver_propuesto($1, 'crear')`, [P1.propuesto_id])))?.hint === 'estado', 'resolver dos veces no repite');
+  await por(encargado2, `select inventario_resolver_propuesto($1, 'asociar', $2)`, [P2.propuesto_id, IM3.id]);
+  const lAs = await t.una(`select material_id, base_tardia from conteo_lineas where propuesto_id = $1`, [P2.propuesto_id]);
+  ok(lAs.material_id === IM3.id && lAs.base_tardia === true, 'asociar: las cantidades pasan al material existente (marcado «referencia tomada al asociar»)');
+  await por(encargado2, `select inventario_resolver_propuesto($1, 'descartar', null, null, 'es un duplicado de otro')`, [P3.propuesto_id]);
+  ok((await t.una(`select count(*)::int n from conteo_lineas where propuesto_id = $1 and not anulada`, [P3.propuesto_id])).n === 0, 'descartar deja sus líneas fuera del cálculo');
+  ok(Number((await por(encargado2, `select * from inventario_etapas($1)`, [p.id])).rows[5].o_pct) === 100, 'etapa «productos nuevos» al 100 % cuando están resueltos');
+
+  // No contados: nunca pasan a cero solos
+  ok((await t.codigo(() => por(bodeguero2, `select * from inventario_no_contados($1)`, [p.id]))) === '42501', 'la lista de no contados es del jefe → 42501');
+  const nc = (await por(encargado2, `select * from inventario_no_contados($1)`, [p.id])).rows;
+  const ncCod = nc.map((r) => r.o_codigo);
+  ok(['IV-M4', 'IV-M5', 'IV-M6'].every((c) => ncCod.includes(c)) && !ncCod.includes('IV-M1'), 'no contados: M4 (estante), M5 (ubicación vacía) y M6 (solo «sin ubicar»), no los contados');
+  ok(/no contados/.test((await F(`select cerrar_inventario($1)`, [p.id]))?.message ?? ''), 'no se cierra con no contados sin decisión (no pasan a 0 solos)');
+  ok((await fallo(() => por(encargado2, `select inventario_decidir($1, $2::jsonb)`, [p.id, JSON.stringify([{ ubicacion_id: uA1, material_id: IM1.id, decision: 'cero' }])])))?.hint === 'datos', 'confirmar 0 solo sobre lo no contado');
+  ok((await t.codigo(() => por(ayudante2, `select inventario_decidir($1, $2::jsonb)`, [p.id, JSON.stringify([{ ubicacion_id: uB1, material_id: IM4.id, decision: 'dejar' }])]))) === '42501', 'decidir es del jefe → 42501');
+  const dec = nc.map((r) => ({ ubicacion_id: r.o_ubicacion_id, material_id: r.o_material_id, decision: r.o_codigo === 'IV-M5' || r.o_codigo === 'IV-M6' ? 'cero' : 'dejar' }));
+  await por(encargado2, `select inventario_decidir($1, $2::jsonb)`, [p.id, JSON.stringify(dec)]);
+  ok((await por(encargado2, `select * from inventario_no_contados($1)`, [p.id])).rows.every((r) => r.o_decision), 'todos los no contados quedan con decisión');
+
+  // Diferencias fuera de tolerancia
+  const rev = (await por(encargado2, `select * from inventario_revision($1)`, [p.id])).rows;
+  const fila = (cod, ub) => rev.find((r) => r.o_codigo === cod && r.o_ubicacion_id === ub);
+  ok(Number(fila('IV-M1', uA1).o_diferencia) === -1 && fila('IV-M1', uA1).o_fuera === false, 'revisión: M1 contado 9 vs sistema 10 = −1, dentro de la tolerancia');
+  ok(Number(fila('IV-M3', uB1).o_diferencia) === 3 && fila('IV-M3', uB1).o_fuera === true, 'revisión: M3 contado 7 vs sistema 4 = +3, fuera de tolerancia');
+  ok(fila('IV-M1', uA1).o_primera_ronda_por === await nombreDe(bodeguero2) && fila('IV-M1', uA1).o_contado_por === await nombreDe(contador2), 'la revisión dice quién contó (y quién corrigió)');
+  ok(fila('ELE-006', uA1).o_fuera === false && fila('IV-M3', uB2).o_base_tardia === true, 'lo de un producto nuevo no cuenta como diferencia; lo asociado queda marcado');
+  ok(/fuera de tolerancia/.test((await F(`select cerrar_inventario($1)`, [p.id]))?.message ?? ''), 'no se cierra con una diferencia fuera de tolerancia sin reconteo ni aceptación');
+  const antesDec = (await t.una(`select count(*)::int n from inventario_bitacora where proyecto_id = $1`, [p.id])).n;
+  await por(encargado2, `select inventario_decidir($1, $2::jsonb)`, [p.id, JSON.stringify([{ ubicacion_id: uB1, material_id: IM3.id, decision: 'recontar' }])]);
+  ok((await t.una(`select estado from inventario_proyectos where id = $1`, [p.id])).estado === 'en_conteo', 'pedir un reconteo devuelve el proyecto a «en conteo»');
+  const zB2 = await zEst(zonaB);
+  ok(zB2.o_estado === 'en_reconteo' && !zB2.o_aprobada_en && (await zEst(zonaA)).o_estado === 'aprobada', 'la zona recontada pierde su aprobación; la otra la conserva');
+  ok((await t.una(`select count(*)::int n from inventario_bitacora where proyecto_id = $1 and accion = 'zona_aprobacion_revocada'`, [p.id])).n === 1, 'la revocación queda en la bitácora');
+  // Reconteo por otra persona
+  await por(ayudante2, `select inventario_guardar_zona($1, $2, 'Zona B', array[$3::bigint, $4::bigint], array[$5::uuid, $6::uuid])`, [p.id, zonaB, uB1, uB2, bod3, contador2]);
+  const rc2 = await lin(contador2, uB1, IM3.id, 4);
+  ok(rc2.mismo_contador === false && Number(rc2.total) === 4, 'el reconteo lo hace otra persona (sin aviso)');
+  ok((await lin(bod3, uB1, IM3.id, 4, 'reemplazar')).mismo_contador === true, 'si lo repite quien ya contó, avisa («mismo contador»)');
+
+  // Lo que lee la pantalla del celular en un reconteo (parte D): lista a recontar, propuestos y líneas, sin stock del sistema
+  const lista2 = (await por(bod3, `select * from conteo_reconteo where sesion_id = $1 and ronda = 2`, [pc.sesion_id])).rows;
+  ok(lista2.length >= 1 && lista2.every((x) => x.ubicacion_id && x.material_id) && !Object.keys(lista2[0]).some((k) => /stock|sistema/i.test(k)), 'quien cuenta ve la lista de reconteo de su proyecto, sin stock');
+  ok((await por(bod3, `select * from inventario_propuestos where proyecto_id = $1`, [p.id])).rows.length >= 1, 'quien cuenta ve los productos propuestos del proyecto');
+  ok((await por(ajeno, `select * from inventario_propuestos where proyecto_id = $1`, [p.id])).rows.length === 0, 'quien no participa no los ve');
+  ok((await por(bod3, `select cantidad, contado_por_nombre, contado_en, estado_item, propuesto_id from conteo_lineas where sesion_id = $1 and ubicacion_id = $2 and ronda = 2 and not anulada`, [pc.sesion_id, uB1])).rows.length >= 1, 'la consulta «¿ya se contó aquí?» del celular funciona con las columnas habilitadas');
+  ok((await por(bod3, `select * from inventario_decisiones where proyecto_id = $1`, [p.id])).rows.length === 0, 'las decisiones del jefe no las ve quien cuenta');
+  ok((await t.codigo(() => por(bod3, `select stock_base from conteo_lineas where sesion_id = $1 limit 1`, [pc.sesion_id]))) === '42501', 'el stock de referencia de una línea sigue cerrado (conteo a ciegas) → 42501');
+  await por(bod3, `select inventario_terminar_ubicacion($1, $2)`, [p.id, uB1]);
+  await por(encargado2, `select inventario_cambiar_estado($1, 'en_revision')`, [p.id]);
+  await por(encargado2, `select inventario_aprobar_zona($1)`, [zonaB]);
+
+  // Stock movido a mitad del conteo: no se pisa
+  await entrada(IM2, uA1, 2);   // entra stock en A1 DESPUÉS de contar (sistema 7, se contó con 5)
+  const stockAntes = await stockDe(IM2.id);
+  const movAntes = (await t.una(`select count(*)::int n from movimientos where motivo like $1`, [`%${p.folio}%`])).n;
+  const er = await F(`select cerrar_inventario($1)`, [p.id]);
+  ok(er?.hint === 'stock_movido', 'stock movido después de contar: el cierre se rechaza (no pisa el movimiento)' + (er?.hint === 'stock_movido' ? '' : ' — ' + er?.message));
+  ok((await stockDe(IM2.id)) === stockAntes && movAntes === 0 && (await t.una(`select count(*)::int n from movimientos where motivo like $1`, [`%${p.folio}%`])).n === 0, 'el rechazo no tocó stock ni dejó ajustes a medias');
+  const nRe = (await por(encargado2, `select inventario_pedir_reconteo($1) n`, [p.id])).rows[0].n;
+  ok(nRe === 1 && (await zEst(zonaA)).o_estado === 'en_reconteo', 'pedir reconteo (sin lista) toma solo lo movido: 1 ítem, la zona A se reabre');
+  ok((await t.codigo(() => por(ayudante2, `select inventario_pedir_reconteo($1)`, [p.id]))) === '42501', 'pedir reconteos es del jefe → 42501');
+  await lin(contador2, uA1, IM2.id, 7);
+  await por(bodeguero2, `select inventario_terminar_ubicacion($1, $2)`, [p.id, uA1]);
+  await por(encargado2, `select inventario_cambiar_estado($1, 'en_revision')`, [p.id]);
+  await por(encargado2, `select inventario_aprobar_zona($1)`, [zonaA]);
+
+  // Cierre
+  ok(Number((await por(encargado2, `select * from inventario_etapas($1)`, [p.id])).rows[4].o_pct) === 100, 'etapa «reconteo de diferencias» al 100 % cuando las diferencias fueron recontadas');
+  const doble = await Promise.allSettled([por(encargado2, `select cerrar_inventario($1) r`, [p.id]), por(encargado2, `select cerrar_inventario($1) r`, [p.id])]);
+  ok(doble.filter((x) => x.status === 'fulfilled').length === 1 && doble.filter((x) => x.status === 'rejected')[0]?.reason?.hint === 'estado', 'doble clic en «cerrar»: uno cierra, el otro recibe «ya está cerrado»');
+  const cierre = doble.find((x) => x.status === 'fulfilled').value.rows[0].r;
+  const pf = await t.una(`select * from inventario_proyectos where id = $1`, [p.id]);
+  ok(cierre.estado === 'cerrada' && pf.estado === 'cerrado' && pf.fecha_real_fin && pf.cerrado_por, 'queda cerrado, con fecha real de término y quién cerró');
+  const [s1, s2, s3, s4, s5, s6, sN] = [IM1, IM2, IM3, IM4, IM5, IM6, matNuevo].map((m) => m.id);
+  ok((await stockDe(s1)) === 9 && (await stockDe(s2)) === 7 && (await stockDe(s3)) === 6 && (await stockDe(s4)) === 6 && (await stockDe(s5)) === 0 && (await stockDe(s6)) === 0 && (await stockDe(sN)) === 4,
+    'stock final: M1 9, M2 7 (sin tocar lo ingresado), M3 6, M4 6 (dejado igual), M5 0 y M6 0 (confirmados), nuevo 4');
+  const movs = (await t.filas(`select m.material_id, m.tipo, m.motivo from movimientos m where m.motivo like $1`, [`%${p.folio}%`]));
+  ok(movs.length === 5 && movs.every((m) => m.tipo === 'ajuste') && new Set(movs.map((m) => m.material_id)).size === 5, `5 ajustes (un movimiento por material) con el folio ${p.folio} en el motivo`);
+  ok((await descuadre()) === 0, 'la suma por ubicación sigue cuadrando con el stock');
+  ok((await t.una(`select count(*)::int n from conteo_ajustes where sesion_id = $1 and resultado = 'dejado_igual'`, [pc.sesion_id])).n === 1 && (await t.una(`select count(*)::int n from conteo_ajustes where sesion_id = $1 and resultado = 'sin_ubicar_a_cero'`, [pc.sesion_id])).n === 1, 'queda registrado qué se dejó igual y qué «sin ubicar» se confirmó en 0');
+  const et3 = (await por(encargado2, `select * from inventario_etapas($1)`, [p.id])).rows;
+  ok([3, 4, 5, 6].every((i) => Number(et3[i].o_pct) === 100), 'cerrado: etapas 4 a 7 al 100 %');
+  // Un inventario cerrado no se edita
+  ok((await fallo(() => por(ayudante2, `select inventario_actualizar_proyecto($1, 'Otro nombre')`, [p.id])))?.hint === 'estado', 'cerrado: no se edita el plan');
+  ok((await fallo(() => por(ayudante2, `select inventario_guardar_zona($1, $2, 'Zona A', array[$3::bigint], '{}')`, [p.id, zonaA, uA1])))?.hint === 'estado', 'cerrado: no se editan zonas');
+  ok((await fallo(() => lin(bodeguero2, uA1, IM1.id, 1, 'reemplazar')))?.hint === 'estado', 'cerrado: no se cuenta');
+  ok((await fallo(() => por(encargado2, `select inventario_anular($1, 'ya no')`, [p.id])))?.hint === 'estado', 'cerrado: no se anula (se corrige con un ajuste nuevo)');
+  ok((await t.una(`select count(*)::int n from movimientos where motivo like $1`, [`%${p.folio}%`])).n === 5, 'repetir el cierre no duplicó ajustes');
+
+  // Bitácora: no se edita ni se borra
+  ok((await t.una(`select count(*)::int n from inventario_bitacora where proyecto_id = $1`, [p.id])).n > antesDec && (await t.una(`select count(*)::int n from inventario_bitacora where proyecto_id = $1 and accion = 'inventario_cerrado' and usuario_nombre is not null and despues is not null`, [p.id])).n === 1, 'la bitácora registra quién, qué y valores nuevos (incluido el cierre)');
+  ok((await t.codigo(() => t.db.query(`update inventario_bitacora set nota = 'x'`))) === '42501', 'la bitácora no se edita (ni siendo dueño de la base) → 42501');
+  ok((await t.codigo(() => t.db.query(`delete from inventario_bitacora`))) === '42501', 'ni se borra → 42501');
+  ok((await t.codigo(() => por(encargado2, `delete from inventario_bitacora`))) === '42501', 'ni con la sesión del jefe → 42501');
+  ok((await por(encargado2, `select * from inventario_bitacora where proyecto_id = $1`, [p.id])).rows.length > 10, 'el jefe sí la lee');
+
+  // Anular
+  const p3 = (await por(ayudante2, `select * from inventario_crear_proyecto($1, 'Prueba a anular', $2)`, [nuevoId(), bodegaId2])).rows[0];
+  // Parte E: actividad en vivo
+  const act = (await por(encargado2, `select inventario_actividad($1) a`, [p.id])).rows[0].a;
+  ok(act.lineas > 0 && act.materiales > 0 && Array.isArray(act.personas) && act.personas.length >= 2, 'actividad: líneas, materiales distintos y una fila por persona que contó');
+  ok(act.personas.reduce((s, x) => s + x.lineas, 0) === act.lineas && act.ultima_hora === act.lineas, 'actividad: la suma por persona cuadra con el total (todo se contó hace menos de una hora)');
+  ok(typeof act.danado === 'number' && typeof act.obsoleto === 'number' && act.danado === (await t.una(`select count(*)::int n from conteo_lineas where sesion_id = $1 and not anulada and estado_item = 'danado'`, [pc.sesion_id])).n, 'actividad: lo dañado vigente coincide con las líneas (las corregidas no cuentan)');
+  ok(!JSON.stringify(act).match(/stock|sistema/i), 'actividad: no trae stock del sistema');
+  ok((await t.codigo(() => por(bodeguero2, `select inventario_actividad($1)`, [p.id]))) === '42501', 'actividad: quien solo cuenta no la ve → 42501');
+  ok((await t.codigo(() => por(ajeno, `select inventario_actividad($1)`, [p.id]))) === '42501', 'actividad: quien no participa tampoco → 42501');
+  ok((await t.codigo(() => t.como(null, () => sql(`select inventario_actividad($1)`, [p.id])))) === '42501', 'actividad: anónimo → 42501');
+  ok((await fallo(() => por(encargado2, `select inventario_actividad(999999)`)))?.hint === 'no_encontrado', 'actividad: proyecto inexistente → no_encontrado');
+  const sinSes = (await por(encargado2, `select inventario_actividad($1) a`, [vacio.id])).rows[0].a;
+  ok(sinSes.lineas === 0 && sinSes.personas.length === 0, 'actividad: un proyecto aún sin conteo da ceros');
+  ok(p3.folio === `INV-${anio}-003`, 'los folios INV siguen correlativos');
+  ok((await t.codigo(() => por(ayudante2, `select inventario_anular($1, 'error de carga')`, [p3.id]))) === '42501', 'anular es del jefe → 42501');
+  ok((await fallo(() => por(encargado2, `select inventario_anular($1, '')`, [p3.id])))?.hint === 'datos', 'anular exige motivo');
+  await por(encargado2, `select inventario_anular($1, 'error de carga')`, [p3.id]);
+  const a3 = await t.una(`select estado, motivo_anulacion from inventario_proyectos where id = $1`, [p3.id]);
+  ok(a3.estado === 'anulado' && a3.motivo_anulacion === 'error de carga', 'anulado con su motivo');
+  // Anular con el conteo ya abierto: la sesión también se anula y no toca stock
+  const uAn = await nuevaUb('IV-AN1');
+  const p4 = (await por(ayudante2, `select * from inventario_crear_proyecto($1, 'Con conteo abierto', $2)`, [nuevoId(), bodegaId2])).rows[0];
+  await por(ayudante2, `select inventario_guardar_zona($1, null, 'Zona unica', array[$2::bigint], array[$3::uuid])`, [p4.id, uAn, bodeguero2]);
+  await por(ayudante2, `select inventario_cambiar_estado($1, 'en_preparacion')`, [p4.id]);
+  const p4c = (await por(ayudante2, `select * from inventario_cambiar_estado($1, 'en_conteo')`, [p4.id])).rows[0];
+  const stockAntesAn = await stockDe(IM1.id);
+  await por(encargado2, `select inventario_anular($1, 'se hará más adelante')`, [p4.id]);
+  ok((await t.una(`select estado from conteo_sesiones where id = $1`, [p4c.sesion_id])).estado === 'anulada' && (await stockDe(IM1.id)) === stockAntesAn, 'anular un inventario en conteo anula su sesión y no toca el stock');
+}
+
+// ── Clasificación ABC y conteo cíclico (Proyecto de inventario, parte F) ─────────────────────────
+console.log('\nClasificación ABC y conteo cíclico');
+{
+  const mov = (m, tipo, n, ub) => rpc(`select * from registrar_movimiento($1, $2, $3, null, null, null, null, false, null, $4)`, [m.id, tipo, n, ub]);
+  const uX = await nuevaUb('ABC-X1');
+  const X1 = await material('ABC-X1', 0); await mov(X1, 'entrada', 130000, uX); await mov(X1, 'salida', 100000, uX);   // 10.000.000
+  const X2 = await material('ABC-X2', 0); await mov(X2, 'entrada', 20000, uX);  await mov(X2, 'salida', 15000, uX);     // 1.500.000
+  const X3 = await material('ABC-X3', 0); await mov(X3, 'entrada', 4000, uX);   await mov(X3, 'salida', 3000, uX);      //   300.000
+  const X4 = await t.crear('materiales', { codigo: 'ABC-X4', descripcion: 'Material ABC-X4 sin precio', stock_actual: 0, precio_unitario: 0 });
+  await mov(X4, 'entrada', 50, uX); await mov(X4, 'salida', 20, uX);                                                    // consumo sin precio
+  const X5 = await material('ABC-X5', 0); await mov(X5, 'entrada', 10, uX);                                             // sin consumo
+  const X6 = await material('ABC-X6', 0); await mov(X6, 'entrada', 9000, uX); await mov(X6, 'salida', 8000, uX);
+  await t.db.query(`update movimientos set fecha = now() - interval '14 months' where material_id = $1`, [X6.id]);        // fuera de la ventana de 12 meses
+  const clase = async (m) => (await t.una(`select clase, origen from material_abc where material_id = $1`, [m.id])) ?? null;
+  const cfg0 = await t.una(`select * from abc_config where id = 1`);
+  ok(cfg0.dias_a === 30 && cfg0.dias_b === 90 && cfg0.dias_c === 365 && Number(cfg0.corte_a) === 80 && Number(cfg0.corte_b) === 95 && cfg0.ventana_meses === 12, 'configuración por defecto: A 30 d, B 90 d, C 365 d, cortes 80/95 %, ventana 12 meses');
+
+  // Permisos
+  ok((await t.codigo(() => por(contador2, `select abc_calcular(false)`))) === '42501', 'ABC: un Ayudante de bodega no calcula → 42501');
+  ok((await t.codigo(() => por(oficina2, `select abc_calcular(true)`))) === '42501', 'ABC: Oficina técnica tampoco → 42501');
+  ok((await t.codigo(() => t.como(null, () => sql(`select abc_calcular(false)`)))) === '42501', 'ABC: anónimo → 42501');
+  ok((await t.codigo(() => por(contador2, `select abc_fijar($1, 'A')`, [X1.id]))) === '42501', 'ABC: quien solo cuenta no fija clases → 42501');
+  ok((await t.codigo(() => por(contador2, `select * from abc_lista()`))) === '42501', 'ABC: ni lee la lista → 42501');
+  ok((await t.codigo(() => por(encargado2, `insert into material_abc (material_id, clase) values ($1, 'A')`, [X1.id]))) === '42501', 'ABC: no se escribe la tabla directo (ni el jefe) → 42501');
+  ok((await por(contador2, `select * from material_abc`)).rows.length === 0 && (await por(contador2, `select * from abc_config`)).rows.length === 0, 'ABC: quien solo cuenta no lee clases ni configuración');
+
+  // Vista previa: no escribe
+  const antes = (await t.una(`select count(*)::int n from material_abc`)).n;
+  const prev = (await por(ayudante2, `select abc_calcular(false) r`)).rows[0].r;
+  ok(prev.aplicado === false && prev.escritas === 0 && (await t.una(`select count(*)::int n from material_abc`)).n === antes, 'ABC: la vista previa no escribe nada');
+  ok(prev.a >= 1 && prev.b >= 1 && prev.c >= 1 && prev.sin_precio >= 1, 'ABC: la vista previa cuenta A, B, C y los sin precio');
+
+  // Aplicar: Pareto por consumo valorizado
+  const ap = (await por(ayudante2, `select abc_calcular(true) r`)).rows[0].r;
+  ok(ap.aplicado === true && ap.escritas > 0, 'ABC: aplicar escribe las clases calculadas');
+  ok((await clase(X1))?.clase === 'A' && (await clase(X1))?.origen === 'auto', 'ABC: el de mayor consumo valorizado es A');
+  ok((await clase(X2))?.clase === 'B', 'ABC: el siguiente, que cruza el 80 %, es B');
+  ok((await clase(X3))?.clase === 'C', 'ABC: el de poco valor es C');
+  ok((await clase(X4)) === null && ap.sin_precio >= 1, 'ABC: consumo SIN precio no se clasifica (no se inventa); se informa');
+  ok((await clase(X5))?.clase === 'C', 'ABC: sin consumo → C');
+  ok((await clase(X6))?.clase === 'C', 'ABC: un consumo fuera de la ventana de 12 meses no cuenta');
+  ok((await t.una(`select valor_consumo v from material_abc where material_id = $1`, [X1.id])).v == 10000000, 'ABC: guarda el valor consumido con que se clasificó');
+
+  // Manual: manda y sobrevive a recalcular
+  ok((await fallo(() => por(ayudante2, `select abc_fijar($1, 'Z')`, [X5.id])))?.hint === 'datos', 'ABC: clase distinta de A/B/C → datos');
+  ok((await fallo(() => por(ayudante2, `select abc_fijar(999999, 'A')`)))?.hint === 'no_encontrado', 'ABC: material inexistente → no_encontrado');
+  await por(ayudante2, `select abc_fijar($1, 'A', 'Se usa en toda obra')`, [X5.id]);
+  ok((await clase(X5))?.clase === 'A' && (await clase(X5))?.origen === 'manual', 'ABC: se fija a mano');
+  await por(ayudante2, `select abc_calcular(true)`);
+  ok((await clase(X5))?.clase === 'A', 'ABC: recalcular NO pisa lo fijado a mano');
+  await por(ayudante2, `select abc_fijar($1, null)`, [X5.id]);
+  ok((await clase(X5)) === null, 'ABC: quitar lo fijado a mano lo devuelve al cálculo');
+  await por(ayudante2, `select abc_calcular(true)`);
+  ok((await clase(X5))?.clase === 'C', 'ABC: y el siguiente cálculo lo clasifica de nuevo');
+  await por(ayudante2, `select abc_calcular(true)`);
+  ok((await t.una(`select count(*)::int n from material_abc where material_id = $1`, [X1.id])).n === 1, 'ABC: recalcular es idempotente (una fila por material)');
+
+  // Lista con búsqueda y paginación en la base
+  const l1 = (await por(ayudante2, `select * from abc_lista('ABC-X', null, 50, 0)`)).rows;
+  ok(l1.length >= 6 && Number(l1[0].o_total) === l1.length && l1[0].o_codigo === 'ABC-X1' && l1[0].o_clase === 'A', 'ABC: la lista busca por código y ordena por clase y valor');
+  const l2 = (await por(ayudante2, `select * from abc_lista('ABC-X', null, 2, 2)`)).rows;
+  ok(l2.length === 2 && Number(l2[0].o_total) === l1.length, 'ABC: paginación (el total viene aparte)');
+  ok((await por(ayudante2, `select * from abc_lista('ABC-X4', 'sin', 50, 0)`)).rows.length === 1, 'ABC: filtrar «sin clase» encuentra el que no se pudo valorizar');
+  ok((await fallo(() => por(ayudante2, `select * from abc_lista(null, 'Q')`)))?.hint === 'datos', 'ABC: filtro de clase inválido → datos');
+
+  // Configuración: solo el jefe
+  ok((await t.codigo(() => por(ayudante2, `select abc_guardar_config(30, 90, 365, 80, 95, 12, 10)`))) === '42501', 'Config: el Ayudante de encargado no la cambia → 42501');
+  ok((await fallo(() => por(encargado2, `select abc_guardar_config(90, 30, 365, 80, 95, 12, 10)`)))?.hint === 'datos', 'Config: A no puede tener más días que B → datos');
+  ok((await fallo(() => por(encargado2, `select abc_guardar_config(30, 90, 365, 95, 80, 12, 10)`)))?.hint === 'datos', 'Config: corte A debe ser menor que B → datos');
+  ok((await fallo(() => por(encargado2, `select abc_guardar_config(30, 90, 365, 80, 95, 0, 10)`)))?.hint === 'datos', 'Config: ventana inválida → datos');
+  ok((await fallo(() => por(encargado2, `select abc_guardar_config(30, 90, 365, 80, 95, 12, null)`)))?.hint === 'datos', 'Config: valor faltante → datos');
+  const gc = (await por(encargado2, `select * from abc_guardar_config(30, 90, 365, 80, 95, 12, 2)`)).rows[0];
+  ok(gc.ubicaciones_por_dia === 2 && gc.actualizado_por, 'Config: el jefe la guarda (2 ubicaciones por día) y queda quién la cambió');
+  ok((await t.codigo(() => por(encargado2, `update abc_config set dias_a = 1`))) === '42501', 'Config: tampoco se edita directo → 42501');
+
+  // ── Conteo cíclico ──
+  const L = (await svc2(`insert into lugares (nombre, tipo) values ('Bodega cíclica', 'bodega') returning id`)).rows[0].id;
+  const ubL = async (c) => (await por(encargado2, `insert into ubicaciones (lugar_id, codigo) values ($1, $2) returning id`, [L, c])).rows[0].id;
+  const CU1 = await ubL('CIC-1'); const CU2 = await ubL('CIC-2'); const CU3 = await ubL('CIC-3'); const CU4 = await ubL('CIC-4');
+  const Y1 = await material('CIC-Y1', 0); await mov(Y1, 'entrada', 10, CU1); await mov(Y1, 'entrada', 5, CU2);
+  const Y2 = await material('CIC-Y2', 0); await mov(Y2, 'entrada', 7, CU2);
+  const Y3 = await material('CIC-Y3', 0); await mov(Y3, 'entrada', 4, CU3);
+  await por(ayudante2, `select abc_fijar($1, 'A')`, [Y1.id]); await por(ayudante2, `select abc_fijar($1, 'B')`, [Y2.id]); await por(ayudante2, `select abc_fijar($1, 'C')`, [Y3.id]);
+
+  ok((await t.codigo(() => por(contador2, `select * from conteo_ciclico_pendiente($1)`, [L]))) === '42501', 'Cíclico: quien solo cuenta no ve la lista del día → 42501');
+  ok((await t.codigo(() => por(oficina2, `select conteo_ciclico_crear($1)`, [L]))) === '42501', 'Cíclico: Oficina técnica no crea → 42501');
+  ok((await t.codigo(() => t.como(null, () => sql(`select * from conteo_ciclico_pendiente($1)`, [L])))) === '42501', 'Cíclico: anónimo → 42501');
+
+  const todas = (await por(ayudante2, `select * from conteo_ciclico_pendiente($1, 100)`, [L])).rows;
+  ok(todas.length === 3 && !todas.some((x) => x.o_codigo === 'CIC-4'), 'Cíclico: lista las ubicaciones con stock y plazo vencido (una vacía no entra)');
+  ok(todas[0].o_peor_clase === 'A' && todas[1].o_peor_clase === 'A' && todas[2].o_codigo === 'CIC-3' && todas[2].o_peor_clase === 'C', 'Cíclico: primero las de clase A, después las C');
+  ok(todas.every((x) => x.o_nunca >= 1) && !JSON.stringify(todas).match(/stock|cantidad/i), 'Cíclico: marca lo nunca contado y no trae cantidades de stock');
+  const dia = (await por(ayudante2, `select * from conteo_ciclico_pendiente($1)`, [L])).rows;
+  ok(dia.length === 2, 'Cíclico: la lista del día respeta el máximo de ubicaciones por día (2)');
+  const rs0 = (await por(ayudante2, `select conteo_ciclico_resumen($1) r`, [L])).rows[0].r;
+  ok(rs0.materiales === 3 && rs0.vencidos === 3 && rs0.nunca === 3 && rs0.ubicaciones_pendientes === 3 && rs0.abierto === null, 'Cíclico: el resumen cuenta materiales, vencidos, nunca contados y ubicaciones pendientes');
+
+  // Crear: doble clic y ubicaciones ocupadas
+  const dos = await Promise.allSettled([1, 2].map(() => por(ayudante2, `select * from conteo_ciclico_crear($1, null, array[$2::uuid, $3::uuid])`, [L, bodeguero2, contador2])));
+  ok(dos.filter((r) => r.status === 'fulfilled').length === 1 && dos.filter((r) => r.status === 'rejected' && r.reason?.hint === 'ya_existe').length === 1, 'Cíclico: doble clic en «crear» → un solo conteo; el segundo recibe «ya existe»');
+  const ajenoCic = await t.usuario('maestro', { departamento: 'bodega', puesto: 'Bodeguero' });
+  const ses = (await t.una(`select * from conteo_sesiones where origen = 'ciclico' and lugar_id = $1`, [L]));
+  ok(ses.estado === 'abierta' && ses.es_general === false && ses.folio.startsWith('CT-'), 'Cíclico: es un conteo normal del motor (folio CT), marcado como cíclico');
+  const ubsSes = (await t.db.query(`select u.codigo from conteo_ubicaciones cu join ubicaciones u on u.id = cu.ubicacion_id where cu.sesion_id = $1 order by 1`, [ses.id])).rows.map((r) => r.codigo);
+  ok(ubsSes.join() === 'CIC-1,CIC-2', 'Cíclico: toma las ubicaciones de la lista del día');
+  ok((await por(bodeguero2, `select id from conteo_sesiones where origen = 'ciclico'`)).rows.length === 1 && (await por(ajenoCic, `select id from conteo_sesiones`)).rows.length === 0, 'Cíclico: lo ve quien está asignado y no quien no participa');
+  ok((await fallo(() => por(ayudante2, `select conteo_ciclico_crear($1, array[$2::bigint])`, [L, CU3])))?.hint === 'ya_existe', 'Cíclico: con uno abierto no se crea otro');
+  const dia2 = (await por(ayudante2, `select * from conteo_ciclico_pendiente($1, 100)`, [L])).rows;
+  ok(dia2.length === 1 && dia2[0].o_codigo === 'CIC-3', 'Cíclico: lo que está en un conteo abierto sale de la lista del día');
+  ok((await por(ayudante2, `select conteo_ciclico_resumen($1) r`, [L])).rows[0].r.abierto?.folio === ses.folio, 'Cíclico: el resumen indica el conteo abierto');
+
+  // Contar (mismo motor): dos personas, reintento sin señal, a ciegas
+  ok((await t.codigo(() => por(ajenoCic, `select guardar_conteo_linea($1, $2, $3, $4, 1, 'reemplazar', null, null)`, [nuevoId(), ses.id, CU1, Y1.id]))) === '42501', 'Cíclico: quien no está asignado no cuenta → 42501');
+  const idc = nuevoId();
+  const c1 = (await contar(bodeguero2, ses.id, CU1, Y1.id, 8, 'reemplazar', idc)).rows[0].r;
+  const c1b = (await contar(bodeguero2, ses.id, CU1, Y1.id, 8, 'reemplazar', idc)).rows[0].r;
+  ok(c1.repetido === false && c1b.repetido === true, 'Cíclico: el reintento sin señal (mismo client_id) no duplica');
+  const c2 = (await contar(contador2, ses.id, CU1, Y1.id, 8, 'reemplazar')).rows[0].r;
+  ok(Number(c2.anterior?.cantidad) === 8 && Number((await t.una(`select coalesce(sum(cantidad),0) s from conteo_lineas where sesion_id = $1 and material_id = $2 and ubicacion_id = $3 and not anulada`, [ses.id, Y1.id, CU1])).s) === 8, 'Cíclico: dos personas contando lo mismo → avisa lo anterior y queda un solo total');
+  ok((await t.codigo(() => por(bodeguero2, `select stock_base from conteo_lineas`))) === '42501', 'Cíclico: sigue a ciegas (no se lee stock_base) → 42501');
+  await contar(bodeguero2, ses.id, CU2, Y1.id, 5); await contar(bodeguero2, ses.id, CU2, Y2.id, 7);
+  await por(bodeguero2, `select conteo_terminar_ubicacion($1, $2)`, [ses.id, CU1]);
+  await por(bodeguero2, `select conteo_terminar_ubicacion($1, $2)`, [ses.id, CU2]);
+  await mov(Y2, 'entrada', 1, CU2);                                      // el stock se mueve a mitad del conteo
+  ok((await t.codigo(() => por(ayudante2, `select cerrar_conteo($1)`, [ses.id]))) === '42501', 'Cíclico: cerrar es solo del jefe de bodega o Gerencia → 42501');
+  const cl1 = (await por(encargado2, `select cerrar_conteo($1) r`, [ses.id])).rows[0].r;
+  ok(cl1.estado === 'en_revision' && cl1.a_reconteo === 1, 'Cíclico: lo que se movió después de contar queda a reconteo, no se pisa');
+  ok((await enUb(Y1.id, CU1)) === 8 && (await stockDe(Y1.id)) === 13 && (await descuadre()) === 0, 'Cíclico: el cierre ajusta el stock por ubicación (10 → 8) y no deja descuadres');
+  const rs1 = (await por(ayudante2, `select conteo_ciclico_resumen($1) r`, [L])).rows[0].r;
+  ok(rs1.vencidos === 2 && rs1.nunca === 2 && rs1.abierto?.estado === 'en_revision', 'Cíclico: verificado Y1; Y2 (a reconteo) y Y3 siguen vencidos');
+  ok((await fallo(() => por(ayudante2, `select conteo_ciclico_crear($1)`, [L])))?.hint === 'ya_existe', 'Cíclico: en revisión sigue contando como abierto');
+  await contar(bodeguero2, ses.id, CU2, Y2.id, 8);
+  await por(bodeguero2, `select conteo_terminar_ubicacion($1, $2)`, [ses.id, CU2]);
+  const cl2 = (await por(encargado2, `select cerrar_conteo($1) r`, [ses.id])).rows[0].r;
+  ok(cl2.estado === 'cerrada', 'Cíclico: tras el reconteo se cierra');
+  ok((await fallo(() => por(encargado2, `select cerrar_conteo($1)`, [ses.id])))?.hint === 'estado', 'Cíclico: segundo clic en cerrar → ya está cerrado');
+  const rs2 = (await por(ayudante2, `select conteo_ciclico_resumen($1) r`, [L])).rows[0].r;
+  ok(rs2.vencidos === 1 && rs2.nunca === 1 && rs2.abierto === null, 'Cíclico: Y1 e Y2 quedaron al día; solo falta Y3');
+  const dia3 = (await por(ayudante2, `select * from conteo_ciclico_pendiente($1)`, [L])).rows;
+  ok(dia3.length === 1 && dia3[0].o_codigo === 'CIC-3', 'Cíclico: la lista del día ahora es solo CIC-3');
+
+  // Cada clase vence a su plazo
+  await t.db.query(`update conteo_ajustes set creado_en = now() - interval '40 days' where material_id in ($1, $2) and resultado <> 'a_reconteo'`, [Y1.id, Y2.id]);
+  const dia4 = (await por(ayudante2, `select * from conteo_ciclico_pendiente($1, 100)`, [L])).rows.map((x) => x.o_codigo);
+  ok(dia4.includes('CIC-1') && dia4.includes('CIC-2') && dia4.includes('CIC-3'), 'Cíclico: a los 40 días vence la clase A (30 d) y reaparece su ubicación');
+  const rs4 = (await por(ayudante2, `select conteo_ciclico_resumen($1) r`, [L])).rows[0].r;
+  ok(rs4.a_vencidos === 1 && rs4.b_vencidos === 0, 'Cíclico: la clase B (90 d) aún no vence a los 40 días');
+  await por(encargado2, `select abc_guardar_config(7, 30, 180, 80, 95, 12, 2)`);
+  const rs5 = (await por(ayudante2, `select conteo_ciclico_resumen($1) r`, [L])).rows[0].r;
+  ok(rs5.b_vencidos === 1, 'Cíclico: al acortar el plazo de B a 30 días, vence');
+  await por(encargado2, `select abc_guardar_config(30, 90, 365, 80, 95, 12, 10)`);
+
+  // Ubicaciones elegidas a mano y nada pendiente
+  ok((await fallo(() => por(ayudante2, `select conteo_ciclico_crear($1, array[999999::bigint])`, [L])))?.hint === 'datos', 'Cíclico: una ubicación inexistente → datos');
+  const man = (await por(ayudante2, `select * from conteo_ciclico_crear($1, array[$2::bigint], '{}', 'Repaso de CIC-3')`, [L, CU3])).rows[0];
+  ok(man.nombre === 'Repaso de CIC-3' && man.origen === 'ciclico', 'Cíclico: también se puede elegir la ubicación y el nombre');
+  await por(encargado2, `select conteo_anular($1, 'prueba')`, [man.id]);
+  ok((await t.una(`select estado from conteo_sesiones where id = $1`, [man.id])).estado === 'anulada', 'Cíclico: un conteo cíclico anulado libera el cupo');
+  const L2 = (await svc2(`insert into lugares (nombre, tipo) values ('Bodega vacía', 'bodega') returning id`)).rows[0].id;
+  ok((await fallo(() => por(ayudante2, `select conteo_ciclico_crear($1)`, [L2])))?.hint === 'nada_pendiente', 'Cíclico: sin nada vencido → «nada pendiente»');
+  ok((await descuadre()) === 0, 'Cíclico: sin descuadres al final');
 }
 
 cerrar();

@@ -37,6 +37,8 @@ export const FUNCIONALIDADES: Funcionalidad[] = [
   { clave: 'conteo',   nombre: 'Conteo de inventario',  grupo: 'Bodega', defecto: 'activo',        rutas: ['/conteo'] },
   { clave: 'ingresos', nombre: 'Ingresos (recepciones)', grupo: 'Bodega', defecto: 'activo',        rutas: ['/ingresos'] },
   { clave: 'picking',  nombre: 'Picking',                grupo: 'Bodega', defecto: 'activo', rutas: ['/picking'] },
+  // Proyecto de inventario (planificar, contar y cerrar el inventariado general): en desarrollo hasta el OK del jefe.
+  { clave: 'inventario_general', nombre: 'Proyecto de inventario', grupo: 'Bodega', defecto: 'en_desarrollo', rutas: ['/inventario'] },
   // ── Pendientes de decisión del jefe ──────────────────────────────────────────────────────
   { clave: 'herramientas',         nombre: 'Herramientas',          grupo: 'Herramientas y personas', defecto: 'en_desarrollo', rutas: ['/herramientas'] },
   { clave: 'herramientas_entrega', nombre: 'Entrega de herramientas', grupo: 'Herramientas y personas', defecto: 'en_desarrollo', rutas: ['/herramientas/entregar'] },

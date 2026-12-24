@@ -28,6 +28,12 @@ select * from (
  union all select '20261228100000 picking: tablas y funciones', to_regclass('public.picking_lineas') is not null and to_regclass('public.pedidos_bodega_vales') is not null and to_regprocedure('public.despachar_pedido_picking(bigint,boolean)') is not null and to_regprocedure('public.aprobar_pedido_bodega(bigint,boolean)') is not null
  union all select '20261228100000 picking: crear_vale_despacho con p_exigir_ubicacion (6 args) y SIN la firma vieja', to_regprocedure('public.crear_vale_despacho(jsonb,bigint,text,text,text,boolean)') is not null and to_regprocedure('public.crear_vale_despacho(jsonb,bigint,text,text,text)') is null
  union all select '20261228100000 picking: columna pedidos_bodega_items.cantidad_reservada', exists(select 1 from information_schema.columns where table_name='pedidos_bodega_items' and column_name='cantidad_reservada')
+ union all select '20261229100000 proyecto de inventario: tablas y cerrar_inventario', to_regclass('public.inventario_proyectos') is not null and to_regclass('public.inventario_bitacora') is not null and to_regprocedure('public.cerrar_inventario(bigint)') is not null
+ union all select '20261229100000 proyecto de inventario: siguiente_folio acepta INV', exists(select 1 from pg_proc where proname='siguiente_folio' and pronamespace='public'::regnamespace and prosrc like '%''INV''%')
+ union all select '20261229100000 proyecto de inventario: cerrar_conteo con decisiones por ítem', exists(select 1 from pg_proc where proname='cerrar_conteo' and pronamespace='public'::regnamespace and prosrc like '%inventario_decisiones%')
+ union all select '20261230100000 proyecto de inventario: inventario_actividad', to_regprocedure('public.inventario_actividad(bigint)') is not null
+ union all select '20261231100000 ABC y conteo cíclico: tablas y funciones', to_regclass('public.material_abc') is not null and to_regclass('public.abc_config') is not null and to_regprocedure('public.conteo_ciclico_crear(bigint,bigint[],uuid[],text)') is not null
+ union all select '20261231100000 ABC y conteo cíclico: conteo_sesiones.origen', exists(select 1 from information_schema.columns where table_schema='public' and table_name='conteo_sesiones' and column_name='origen')
 ) t order by 1;
 
 -- Datos que conviene mirar antes de usar la bodega de verdad:

@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "probar": "node scripts/prueba-local.mjs",
+    "piloto:inventario": "node scripts/piloto-inventario.mjs",
     "temas": "node scripts/generar-temas.mjs"
   },
   "dependencies": {

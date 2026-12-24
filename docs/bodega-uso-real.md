@@ -142,3 +142,85 @@ Ojo: cada migración que redefine `siguiente_folio` pisa a la anterior; no volve
 - Sin cola sin señal en picking (a diferencia del conteo): si no hay señal la línea NO queda guardada y la pantalla lo avisa para reintentar; confirmar la misma línea de nuevo es seguro.
 - Eliminar un vale (`eliminar_vale_despacho`) devuelve el stock pero no reabre el pedido.
 - Un ítem de pedido sin material del catálogo no se puede aprobar (no hay qué reservar).
+
+## Proyecto de inventario (rama `inventario-proyecto`) — parte B: base de datos (hecha en local)
+
+Capa de PLANIFICACIÓN sobre el motor de conteo de la Fase 2 (no es un motor paralelo). Migración `20261229100000_proyecto_inventario.sql`;
+las pantallas (partes C a F) aún no existen. El módulo `inventario_general` nace **en desarrollo** (nadie lo ve).
+
+- **1 proyecto INV = 1 sesión de conteo general** (se crea al pasar a «en conteo»; la UI mostrará solo el folio INV). Estados:
+  borrador → en preparación → en conteo → en revisión → cerrado (o anulado con motivo). Zonas = grupos de ubicaciones + personas;
+  su estado (pendiente / contando / contada / en reconteo / aprobada) se CALCULA de los datos reales. Aprobar una zona se revoca
+  sola si se reabre una de sus ubicaciones.
+- **Etapas**: 8 precargadas; la 4 a la 7 se calculan (ubicaciones revisadas, diferencias recontadas, productos nuevos resueltos,
+  zonas aprobadas); 1, 2, 3 y 8 son manuales.
+- **Contar**: `inventario_guardar_linea` (modo `nuevo` falla con `ya_contado` si ahí ya hay conteo: nunca duplica en silencio;
+  `reemplazar` corrige; `sumar` suma). Idempotente por `client_id`. Estado bueno/dañado/obsoleto, nota y foto (bucket privado
+  `inventario-fotos`). Cada persona cuenta SOLO en su zona (la base lo exige con un trigger, incluso llamando directo a
+  `guardar_conteo_linea`); quien aprueba, en cualquiera. «Ubicación vacía» la deja revisada.
+- **Productos nuevos**: se proponen aparte del catálogo (`inventario_propuestos`); se busca parecidos antes (sin mostrar stock);
+  el jefe los crea (stock 0, sin precio: el stock entra con el ajuste del cierre), asocia a un material (queda marcado «referencia
+  tomada al asociar») o descarta con motivo. Código sugerido `PREFIJO-NNN` con `categorias.prefijo_codigo` (**sin sembrar: los
+  prefijos reales de producción están por verificar**). Lo contado de un producto nuevo no cuenta como «diferencia a recontar».
+- **Movimientos durante el conteo**: se guarda el stock al contar y se compara al cerrar. Si cambió, el cierre se RECHAZA
+  (`stock_movido`) y se pide reconteo de ese ítem; nunca se pisa un movimiento posterior. No se congelan zonas.
+- **No contados** nunca pasan a 0 solos: el jefe decide por ítem (confirmar 0 / dejar igual / recontar); también lo «sin ubicar»
+  que no apareció en ningún estante. Diferencias fuera de tolerancia (% y/o unidades configurables) exigen reconteo o que el jefe
+  las acepte. `cerrar_conteo` se redefinió (misma firma) para respetar esas decisiones; para un conteo suelto (CT) no cambia.
+- **Cierre** (`cerrar_inventario`, solo Encargado de bodega o Gerencia): una transacción, ajustes con `Ajuste por inventario INV-…`
+  en el motivo; repetirlo no duplica (la segunda llamada recibe «ya está cerrado»). Un inventario cerrado no se edita.
+- **Bitácora** `inventario_bitacora`: solo inserción (un trigger lo impide incluso al dueño de la base); la escriben las funciones en la
+  misma transacción de cada acción. Las líneas de conteo ya son historial (las corregidas quedan anuladas, no se borran).
+
+### Orden de despliegue (parte B)
+1. `docs/verificar-migraciones.sql`: deben estar aplicadas las fases 1 a 4 (hasta `20261228100000`). **Por verificar si ya lo están en producción.**
+2. Aplicar `20261229100000_proyecto_inventario.sql` **ANTES** del código (las pantallas llamarán funciones nuevas). Redefine
+   `siguiente_folio` y `cerrar_conteo`: no pegar después una migración más antigua que las redefina.
+3. Sin código nuevo todavía: aplicarla antes no cambia nada de lo que ve la gente.
+
+### Límites conocidos (parte B)
+- Probado en PGlite (567 pruebas): permisos por rol, zona obligatoria, ciego, doble clic, reintento sin señal, dos personas contando lo
+  mismo, producto duplicado, stock movido, no contados, tolerancia, cierre todo o nada y bitácora inmutable. **NO probado**: bloqueos
+  entre conexiones reales (PGlite es una sola), el bucket de Storage (solo un stub) ni nada de pantallas/celular.
+- `esJefeDeBodegaOGerencia` (TypeScript) incluye a `admin_software`, pero `puede_aprobar_conteo()` (SQL) no: en la base solo aprueban
+  el Encargado de bodega y Gerencia. La barrera real es la base.
+- Si el stock se mueve entre contar y asociar un producto nuevo a un material existente, esa línea toma la referencia al asociar
+  (no al contar) y no detecta el movimiento; queda marcada `base_tardia` para que el jefe lo vea.
+- Dos propuestas iguales a la vez desde distintos teléfonos: la segunda puede recibir un error de unicidad en vez del aviso «duplicado».
+
+### Parte C — plan, zonas y conteo en el celular (rama `inventario-proyecto`)
+
+- **Pantallas:** `/inventario` (lista + «Nuevo inventario»), `/inventario/[id]` (avance, plan, 8 etapas, zonas y personas; el avance se relee solo cada 20 s mientras se cuenta) y `/inventario/[id]/contar` (celular). Menú «Proyecto de inventario» e Inicio de Bodega, ambos tras el interruptor `inventario_general` (nace apagado).
+- **APIs:** `/api/inventario` (crear), `[id]` (editar plan), `[id]/estado`, `[id]/etapas`, `[id]/zonas` (crear/editar/eliminar), `[id]/lineas`, `[id]/ubicacion` (terminar/reabrir/vacía), `[id]/consultar`, `[id]/foto`, `catalogo`, `buscar`. Todas llaman a las funciones `inventario_*`; quién puede lo decide la base. `respuestaInventario` conserva el `hint` (p. ej. `ya_contado`) para que el celular ofrezca Sumar/Corregir.
+- **Celular:** reutiliza la cola local con reintentos (`lib/conteo/cola.ts`, ampliada con modo `nuevo`, estado/nota/foto, `hint` y `reenviarConModo`), el catálogo local y la cámara/pistola. La cola del proyecto se guarda con prefijo `inventario:` para no mezclarse con la de un conteo suelto del mismo número. Una línea «nueva» nunca pisa en silencio: si ya hay conteo se elige Sumar o Corregir. Foto opcional: se reduce en el celular (~1280 px) y se sube al guardar; sin señal se guarda sin foto. Aviso al salir con líneas sin enviar.
+- **Piloto local:** `npm run piloto:inventario` recorre plan → zonas → dos personas contando → vacía → avance, con datos de prueba en memoria (no toca ninguna base real).
+- **Lo que quedaba para la parte D** (productos nuevos, revisión por zona, reconteo y cierre) está en la sección siguiente. **Parte E:** panel en vivo completo, Excel y acta.
+- **Límites conocidos:** editar el plan no permite *borrar* una fecha/responsable ya puesto (la función SQL conserva el valor si llega vacío); quien cuente sin el módulo `inventario_general` en su puesto ve la pantalla por enlace directo pero no el menú; no se probó en un celular real ni con cámara.
+
+### Parte D — productos nuevos, revisión y cierre (rama `inventario-proyecto`)
+
+- **Producto nuevo (celular):** «No está en el catálogo / producto nuevo» (o escanear un código desconocido) → descripción, unidad, categoría, marca, código de barras y foto opcionales → **buscar parecidos** (catálogo y propuestos del inventario, sin stock) → «Es este» o «Registrar como nuevo». No entra al catálogo: queda *propuesto* (con `client_id`, un reintento no lo duplica) y se cuenta con su propio id. Si ya existe en el catálogo, la base lo rechaza (`existe`). Dar de alta **necesita señal** (contar, no).
+- **Reconteo (celular):** tras «Pedir reconteo» el proyecto vuelve a «en conteo» en la ronda siguiente; el celular muestra solo las ubicaciones y productos de la lista, avisa «RECONTEO» y no deja contar lo que no está en ella. Una línea de una ronda anterior guardada en el celular no se confunde con la nueva (`ronda` en la cola).
+- **Revisión y cierre (jefe de bodega / Gerencia):** en `/inventario/[id]`: aprobar zonas contadas; **Pasar a revisión**; productos nuevos (*crear* con código `PREFIJO-NNN` o manual, stock 0 y precio 0; *asociar* a uno existente; *descartar* con motivo; foto por URL firmada); diferencias contra el sistema (fuera de tolerancia → *aceptar* o *recontar*; stock movido → *recontar*; marcas «base tardía», «mismo contador» y estado dañado/obsoleto); no contados (*dejar igual*, *confirmar 0* o *recontar*, uno a uno o todos); lista de lo que falta para cerrar; **Cerrar** (todo o nada; un segundo clic recibe «ya está cerrado») y **Anular** con motivo. Todo queda en la bitácora.
+- **APIs nuevas:** `[id]/propuestos` (+ `[pid]`), `[id]/parecidos`, `[id]/codigo`, `[id]/zonas/[zid]/aprobar`, `[id]/decidir`, `[id]/reconteo`, `[id]/cerrar`, `[id]/anular`, `[id]/foto` (GET: URL firmada).
+- **Sin cambios de base:** la parte D solo usa funciones de la migración de la parte B; no hay migración nueva. El orden de despliegue sigue siendo: migración B → código.
+- **Límites conocidos:** el alta de un producto nuevo no funciona sin señal; la revisión envía a la pantalla solo las filas con algo que mirar (diferencia, movido o decisión) y muestra hasta 300 (el resto va en el resumen); si Gerencia (`admin_software`) abre la pantalla ve los botones del jefe pero la base solo deja actuar a Encargado de bodega y Gerencia; los ajustes de cierre se registran como movimientos «ajuste» con el folio INV en el motivo; no se probó en celular real, con cámara ni subiendo fotos al almacenamiento real.
+
+### Parte E — panel en vivo, bitácora, Excel y acta (rama `inventario-proyecto`)
+
+- **Migración nueva:** `20261230100000_inventario_actividad.sql` (función `inventario_actividad`, solo lectura, agregados: líneas, materiales, ritmo de la última hora, dañados/obsoletos y detalle por persona; **nunca devuelve stock**; solo `inventario_ve_gestion()`). Orden: migración B → migración E → código.
+- **Panel en vivo** (`/inventario/[id]`, quien gestiona o aprueba): ubicaciones revisadas, zonas aprobadas, líneas registradas, ritmo de la última hora, dañados/obsoletos, productos nuevos por resolver, plan contra fecha prevista y tabla por persona. Se relee solo cada 20 s mientras se cuenta. Si la migración E aún no está aplicada, el panel avisa y el resto funciona.
+- **Bitácora** (`/inventario/[id]/bitacora`): quién hizo qué y cuándo, con filtro por acción y texto, en lenguaje claro (los 500 más recientes; el Excel trae todos).
+- **Excel** (`/api/inventario/[id]/exportar`): hojas Resumen, Etapas, Zonas, Conteo, Productos nuevos y Bitácora para quien gestiona; **solo quien aprueba** además Diferencias, No contados, Decisiones y Ajustes del cierre (traen el stock del sistema).
+- **Acta** (`/inventario/[id]/imprimir`, solo quien aprueba): A4 con datos del inventario, zonas y personas, etapas, resultado por material, productos nuevos, decisiones del jefe, hitos de la bitácora y firmas. Sin cerrar sale con la marca «BORRADOR».
+- **Corrección de un defecto de C/D:** PostgREST entrega como máximo 1.000 filas por consulta (también en funciones); en un inventario grande la revisión, los no contados y las líneas se habrían cortado en silencio. Ahora todo se lee paginado (`lib/inventario/paginar.ts`).
+- **Límites conocidos:** el Excel y el acta no se probaron abriéndolos en Excel/impresora real; el acta lleva solo los hitos de la bitácora y el resultado por material; el detalle línea por línea va en el Excel; el panel en vivo es de la persona que gestiona (no de quien solo cuenta); sin pruebas contra una base real de Supabase.
+
+### Parte F — clasificación ABC y conteo cíclico (rama `inventario-proyecto`)
+
+- **Migración nueva:** `20261231100000_abc_conteo_ciclico.sql` (tablas `abc_config` y `material_abc`, columna `conteo_sesiones.origen`, funciones `abc_calcular`, `abc_fijar`, `abc_guardar_config`, `abc_lista`, `conteo_ciclico_pendiente`, `conteo_ciclico_resumen`, `conteo_ciclico_crear`). No toca stock ni materiales, y no redefine `cerrar_conteo`. Orden: migración B → E → F → código. Las pantallas viven bajo el interruptor `inventario_general` (apagado de fábrica).
+- **Clase A/B/C** (`/inventario/abc`): se *propone* por consumo valorizado (salidas − devoluciones de la ventana × precio actual) con un Pareto: A hasta cubrir el 80 % del valor, B hasta el 95 %, el resto C; sin consumo → C. «Ver propuesta» no escribe; «Aplicar» escribe solo las clases automáticas. Lo **fijado a mano** (por material, con nota) nunca lo pisa un recálculo y se puede devolver al cálculo. Un material con consumo pero **sin precio no se clasifica** (no se inventa): se informa y se cuenta como C hasta que tenga precio o se fije a mano. Cortes, ventana, plazos (A 30 d, B 90 d, C 365 d) y ubicaciones por día (10) son configurables, solo por el jefe de bodega o Gerencia; quien gestiona ubicaciones clasifica.
+- **Conteo cíclico** (`/inventario/ciclico`): la *lista del día* son las ubicaciones con stock cuyo material ya pasó el plazo de su clase desde su última verificación (último ajuste de un conteo cerrado que no quedó a reconteo; nunca contado = vencido). Orden: clase más exigente, nunca contados, mayor atraso. Se excluyen las ubicaciones que ya están en un conteo abierto. «Crear conteo» usa el **mismo motor** (`crear_conteo`, a ciegas, reconteo, cierre todo o nada, `/conteo`) y solo lo marca `origen = 'ciclico'`. Solo hay **un conteo cíclico abierto por lugar** (un doble clic o dos jefes a la vez no crean dos). Cualquier cierre de conteo (también el del inventario general) cuenta como verificación.
+- **Picking:** no hay nada que enlazar. El cierre de cada conteo ajusta `stock_ubicacion`, que es de donde `iniciar_picking` arma la lista por ubicación. Probado: tras el cierre, la ubicación y el total cuadran (sin descuadres).
+- **Probado en local (72 pruebas nuevas, 661 en total):** permisos por rol (contador, Oficina técnica, anónimo, jefe), tablas cerradas a escritura directa, vista previa sin escribir, Pareto A/B/C, sin precio, consumo fuera de ventana, lo manual sobrevive al recálculo, configuración inválida, lista del día (orden, límite, sin cantidades de stock), doble clic en crear, dos personas contando lo mismo, reintento sin señal (mismo `client_id`), a ciegas, stock movido a mitad del conteo (queda a reconteo), doble clic en cerrar, plazos por clase y que un recálculo de plazos cambie lo vencido.
+- **Límites conocidos:** un material solo entra al ciclo si tiene stock *ubicado* (lo que está en «SIN-UBICAR» no se cuenta por ubicación); una ubicación vacía no se cuenta; el cambio de clase o de reglas no deja bitácora propia (solo quién y cuándo fue lo último); no hay recordatorio automático diario (la lista del día se calcula al abrir la pantalla); no se probó el celular real ni la cámara; PGlite es una sola conexión, así que el bloqueo contra dos jefes a la vez desde conexiones distintas solo está respaldado por el índice único, no probado en un Postgres real; la etapa 8 del proyecto sigue siendo manual (no se calcula sola).

@@ -8,7 +8,7 @@ import { leerCodigoEscaneado } from '@/lib/ubicaciones'
 // Busca materiales para contar. Solo devuelve id, código, descripción y unidad: NO el stock (conteo a ciegas).
 //   ?q=texto   → coincidencias por código o descripción (máx. 20)
 //   ?codigo=X  → coincidencia EXACTA por código (lo que lee la pistola o la cámara; acepta «M:CÓDIGO»)
-export async function buscarMateriales(req: NextRequest, clave: 'conteo' | 'ingresos', archivo: string) {
+export async function buscarMateriales(req: NextRequest, clave: 'conteo' | 'ingresos' | 'inventario_general', archivo: string) {
   const ent = await entrada(clave)
   if (ent.error) return ent.error
   const sb = getSupabaseServer()
