@@ -62,7 +62,8 @@ export default async function ResumenEjecutivoDia({ perfil, acento, materiales }
       </div>
 
       {/* Indicadores del día */}
-      {indicadores.length > 0 && (
+      {/* Si todos los indicadores están en cero no se pintan: cinco tarjetas con 0 no informan nada. */}
+      {indicadores.some(i => String(i.value).replace(/\D/g, '').replace(/0/g, '') !== '') && (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">
           {indicadores.map(ind => (
             <div key={ind.key} className="stat-card">
@@ -79,7 +80,7 @@ export default async function ResumenEjecutivoDia({ perfil, acento, materiales }
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Avances — hechos confirmados de hoy */}
+        {/* Avances — hechos confirmados de hoy (en pantallas chicas y grandes va después de las alertas) */}
         <div className="panel">
           <div className="panel-header">
             <CheckCircle2 size={14} style={{ color: '#059669', flexShrink: 0 }} />
@@ -105,8 +106,8 @@ export default async function ResumenEjecutivoDia({ perfil, acento, materiales }
           )}
         </div>
 
-        {/* Alertas y atención requerida — estado actual, no solo de hoy */}
-        <div className="panel">
+        {/* Alertas y atención requerida — estado actual, no solo de hoy. Primero lo que requiere acción. */}
+        <div className="panel order-first">
           <div className="panel-header">
             <AlertTriangle size={14} style={{ color: '#D97706', flexShrink: 0 }} />
             <h2>Alertas y atención requerida</h2>

@@ -12,6 +12,7 @@ import Reveal from '@/components/ui/Reveal'
 import ResumenEjecutivoDia from '@/components/hub/ResumenEjecutivoDia'
 import ResumenEjecutivoDiaSkeleton from '@/components/hub/ResumenEjecutivoDiaSkeleton'
 import MisTareas from '@/components/hub/MisTareas'
+import EnCurso from '@/components/hub/EnCurso'
 import WidgetBodega from '@/components/hub/WidgetBodega'
 import WidgetTaller from '@/components/hub/WidgetTaller'
 import WidgetOficinaTecnica from '@/components/hub/WidgetOficinaTecnica'
@@ -104,6 +105,12 @@ export default async function HomePage() {
           <VerComoSelector verComo={verComo} verComoPuesto={verComoPuesto} variant="pills" />
         </div>
       )}
+
+      {/* En curso: lo abierto ahora que espera a esta persona (inventarios, conteos, pedidos), con avance y botón directo.
+          Va primero: lo que requiere acción antes que los números. Usa al usuario REAL para «mi zona». */}
+      <Suspense fallback={null}>
+        <EnCurso perfil={perfilEfectivo} perfilReal={perfil} activa={activa} ver={verModulo} acento={cfg.acento} />
+      </Suspense>
 
       {/* Alerta de stock */}
       {alertas > 0 && (
