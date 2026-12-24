@@ -17,6 +17,13 @@ export async function buscarMateriales(req: NextRequest, clave: 'conteo' | 'ingr
   if (exacto !== null) {
     const { codigo } = leerCodigoEscaneado(exacto)
     if (!codigo) return NextResponse.json({ material: null })
+    // Por código, código de barras o un código vinculado desde el conteo (material_por_codigo). Si esa función aún no
+    // está en la base (falta la migración), se busca solo por código, como antes.
+    const viaje = await sb.rpc('material_por_codigo', { p_codigo: codigo })
+    if (!viaje.error) {
+      const f = ((viaje.data ?? []) as { o_id: number; o_codigo: string; o_descripcion: string; o_unidad: string }[])[0]
+      return NextResponse.json({ material: f ? { id: f.o_id, codigo: f.o_codigo, descripcion: f.o_descripcion, unidad: f.o_unidad } : null })
+    }
     const { data, error } = await sb.from('materiales').select('id, codigo, descripcion, unidad')
       .eq('activo', true).ilike('codigo', codigo.replace(/[%_\\]/g, '\\$&')).limit(10)
     if (error) return await respuestaError(error, archivo)

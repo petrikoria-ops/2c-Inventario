@@ -34,6 +34,7 @@ select * from (
  union all select '20261230100000 proyecto de inventario: inventario_actividad', to_regprocedure('public.inventario_actividad(bigint)') is not null
  union all select '20261231100000 ABC y conteo cíclico: tablas y funciones', to_regclass('public.material_abc') is not null and to_regclass('public.abc_config') is not null and to_regprocedure('public.conteo_ciclico_crear(bigint,bigint[],uuid[],text)') is not null
  union all select '20261231100000 ABC y conteo cíclico: conteo_sesiones.origen', exists(select 1 from information_schema.columns where table_schema='public' and table_name='conteo_sesiones' and column_name='origen')
+ union all select '20270101100000 códigos de material: tabla y funciones', to_regclass('public.material_codigos') is not null and to_regprocedure('public.material_por_codigo(text)') is not null and to_regprocedure('public.inventario_vincular_codigo(bigint,bigint,text)') is not null
 ) t order by 1;
 
 -- Datos que conviene mirar antes de usar la bodega de verdad:

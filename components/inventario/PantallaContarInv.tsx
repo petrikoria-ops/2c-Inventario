@@ -63,6 +63,15 @@ export default function PantallaContarInv({ proyecto, ubicaciones, puedeReabrir,
   const [subiendoFoto, setSubiendoFoto] = useState(false)
   const [propuesto, setPropuesto] = useState<Propuesto | null>(null)
   const [formNuevo, setFormNuevo] = useState(false)
+  // Código leído que no existe: se abre un panel para crear el producto o agregar el código a uno que ya existe.
+  const [sinCodigo, setSinCodigo] = useState<string | null>(null)
+  const [sinCodigoModo, setSinCodigoModo] = useState<'elegir' | 'existente'>('elegir')
+  const [vincQ, setVincQ] = useState('')
+  const [vinculando, setVinculando] = useState(false)
+  // Reconocer el producto por foto (sugiere candidatos del catálogo; la persona elige).
+  const [reconociendo, setReconociendo] = useState(false)
+  const [vistaFoto, setVistaFoto] = useState<string | null>(null)
+  const reconRef = useRef<HTMLInputElement>(null)
   const [npDesc, setNpDesc] = useState('')
   const [npUnidad, setNpUnidad] = useState('un')
   const [npCategoria, setNpCategoria] = useState('')
@@ -147,6 +156,7 @@ export default function PantallaContarInv({ proyecto, ubicaciones, puedeReabrir,
 
   function limpiarMaterial() {
     setMaterial(null); setPropuesto(null); setPrevio(null); setModo(null); setCantidad(''); setResultados([]); setEstadoItem('bueno'); setNota('')
+    setSinCodigo(null); setSinCodigoModo('elegir'); setVincQ(''); setVistaFoto(null)
     setFormNuevo(false); setNpDesc(''); setNpUnidad('un'); setNpCategoria(''); setNpMarca(''); setNpCb(''); setParecidos(null); setIdPropuesta(nuevoId())
     setFotoPath(null); setFotoVista(v => { if (v) URL.revokeObjectURL(v); return null })
   }
@@ -182,6 +192,48 @@ export default function PantallaContarInv({ proyecto, ubicaciones, puedeReabrir,
     if (ronda > 1) { avisar('aviso', 'En un reconteo solo se vuelven a contar los productos de la lista.'); return }
     const desc = texto.trim() && !codigoLeido ? texto.trim() : ''
     limpiarMaterial(); setFormNuevo(true); setNpDesc(desc); setNpCb(codigoLeido ?? ''); setTexto(''); setMensaje(null)
+  }
+
+  // Código que ningún material reconoce (ni por código, ni por código de barras, ni vinculado).
+  function abrirSinCodigo(codigo: string) {
+    if (ronda > 1) { avisar('aviso', `El código ${codigo} no está registrado. En un reconteo solo se vuelven a contar los productos de la lista.`); return }
+    limpiarMaterial(); setSinCodigo(codigo); setTexto(''); setMensaje(null)
+  }
+
+  // Foto del producto → sugerencias del catálogo. La IA solo propone; se elige a mano. Necesita señal.
+  async function reconocer(archivo: File | undefined) {
+    if (!archivo || reconociendo) return
+    setReconociendo(true); setMensaje(null); setResultados([]); setVistaFoto(null)
+    try {
+      const blob = await reducirFoto(archivo, 1024, 0.7)
+      const imagen = await new Promise<string>((ok, ko) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = () => ko(new Error('lectura')); fr.readAsDataURL(blob) })
+      const r = await fetch(`/api/inventario/${proyecto.id}/reconocer`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ imagen }) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) { avisar('error', j.error ?? 'No se pudo reconocer la foto.'); return }
+      const lista = ((j.sugerencias ?? []) as MaterialLigero[]).filter(enReconteoAqui)
+      const v = j.vista ?? {}
+      setVistaFoto([v.producto, v.marca, v.referencia, v.medidas].filter(Boolean).join(' · ') || null)
+      setResultados(lista)
+      avisar('aviso', lista.length ? 'Sugerencias según la foto: revisa y elige el correcto (la IA puede equivocarse).' : 'No encontré nada parecido en el catálogo. Búscalo por nombre o créalo como producto nuevo.')
+    } catch { avisar('error', 'Sin señal: el reconocimiento por foto necesita conexión. Busca el producto por nombre.') }
+    finally { setReconociendo(false); if (reconRef.current) reconRef.current.value = '' }
+  }
+
+  // Agrega el código leído a un material que ya existe y sigue contando ese material.
+  async function vincular(m: MaterialLigero) {
+    if (!sinCodigo || vinculando) return
+    setVinculando(true)
+    try {
+      const r = await fetch(`/api/inventario/${proyecto.id}/vincular`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ material_id: m.id, codigo: sinCodigo }),
+      })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) { avisar(j.hint === 'existe' ? 'aviso' : 'error', j.error ?? 'No se pudo agregar el código.'); return }
+      const codigo = sinCodigo
+      await elegirMaterial(m)
+      avisar('ok', `Listo: el código ${codigo} ahora es de ${m.codigo}. La próxima vez se reconoce solo.`)
+    } catch { avisar('error', 'Sin señal: para agregar un código a un producto hace falta señal. Inténtalo de nuevo.') }
+    finally { setVinculando(false) }
   }
 
   async function buscarParecidos() {
@@ -265,7 +317,8 @@ export default function PantallaContarInv({ proyecto, ubicaciones, puedeReabrir,
       avisar('error', catalogo.length ? `El código ${codigo} no está en la copia del catálogo de este celular y no hay señal para consultarlo.` : 'Sin señal para reconocer el código. Intenta de nuevo o escríbelo.')
       return
     }
-    if (tipo === 'material') { abrirNuevo(codigo); avisar('aviso', `El código ${codigo} no está en el catálogo. Revisa si es un producto nuevo (primero se buscan parecidos).`); return }
+    // Parece un código (sin espacios, con dígitos) y nadie lo conoce: panel para crear o agregarlo a un producto existente.
+    if (tipo === 'material' || (tipo === null && /^\S{4,60}$/.test(codigo) && /\d/.test(codigo))) { abrirSinCodigo(codigo); return }
     await buscar(t)
   }
 
@@ -476,7 +529,50 @@ export default function PantallaContarInv({ proyecto, ubicaciones, puedeReabrir,
             </div>
           )}
 
-          {!material && !propuesto && !formNuevo && (
+          <input ref={reconRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e => reconocer(e.target.files?.[0])} />
+
+          {sinCodigo && !material && !propuesto && !formNuevo && (
+            <div className="rounded-xl border p-3 space-y-3 bg-amber-50" style={BORDE} role="dialog" aria-label="Código no registrado">
+              <div className="flex items-start gap-2">
+                <AlertTriangle size={18} className="text-amber-700 mt-0.5 flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-bold text-slate-800">Código no registrado</div>
+                  <div className="text-sm break-all"><b>{sinCodigo}</b> no pertenece a ningún material. ¿Qué es?</div>
+                </div>
+                <button type="button" className="btn-icon" aria-label="Cancelar" onClick={limpiarMaterial}><X size={16} /></button>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" className="btn btn-primary justify-center" onClick={() => abrirNuevo(sinCodigo)}><PackagePlus size={15} /> Es un producto nuevo</button>
+                <button type="button" className={`btn justify-center ${sinCodigoModo === 'existente' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setSinCodigoModo('existente')}><Search size={15} /> Ya existe: agregar código</button>
+              </div>
+              <button type="button" className="btn btn-outline w-full justify-center" disabled={reconociendo} onClick={() => { setSinCodigoModo('existente'); reconRef.current?.click() }}>
+                {reconociendo ? <Loader2 size={15} className="animate-spin" /> : <Camera size={15} />} Reconocer con foto
+              </button>
+              {sinCodigoModo === 'existente' && (
+                <div className="space-y-2">
+                  {vistaFoto && <p className="text-xs text-slate-700">La foto parece: <b>{vistaFoto}</b></p>}
+                  <form onSubmit={e => { e.preventDefault(); if (vincQ.trim().length >= 2) buscar(vincQ.trim()) }} className="flex gap-2">
+                    <input className="input flex-1" value={vincQ} onChange={e => setVincQ(e.target.value)} placeholder="Busca el producto por nombre o código" autoComplete="off" autoFocus />
+                    <button className="btn btn-outline" type="submit" aria-label="Buscar"><Search size={16} /></button>
+                  </form>
+                  {buscando && <p className="text-xs text-brand-n500 flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Buscando…</p>}
+                  {resultados.length > 0 && (
+                    <ul className="rounded-xl border divide-y bg-white" style={BORDE}>
+                      {resultados.map(m => (
+                        <li key={m.id} className="p-2.5 text-sm flex items-center gap-2">
+                          <span className="flex-1 min-w-0"><b>{m.codigo}</b> · {m.descripcion} <span className="text-brand-n500">({m.unidad})</span></span>
+                          <button type="button" className="btn btn-sm btn-outline" disabled={vinculando} onClick={() => vincular(m)}>{vinculando ? <Loader2 size={13} className="animate-spin" /> : 'Es este'}</button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="text-xs text-brand-n500">Al elegirlo, este código queda guardado en ese producto y queda anotado en la bitácora del inventario.</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {!material && !propuesto && !formNuevo && !sinCodigo && (
             <>
               <h2 className="text-sm font-bold text-slate-700">2. Escanea el material o búscalo</h2>
               <button type="button" className="btn btn-primary w-full justify-center py-3" onClick={() => setCamara('material')}><Camera size={18} /> Escanear con la cámara</button>
@@ -484,6 +580,10 @@ export default function PantallaContarInv({ proyecto, ubicaciones, puedeReabrir,
                 <input ref={entradaRef} className="input flex-1" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Pistola, código o nombre del material" autoComplete="off" autoFocus />
                 <button className="btn btn-outline" type="submit" aria-label="Buscar"><Search size={16} /></button>
               </form>
+              <button type="button" className="btn btn-outline w-full justify-center" disabled={reconociendo} onClick={() => reconRef.current?.click()}>
+                {reconociendo ? <Loader2 size={15} className="animate-spin" /> : <Camera size={15} />} Reconocer con foto
+              </button>
+              {vistaFoto && <p className="text-xs text-slate-700">La foto parece: <b>{vistaFoto}</b></p>}
               {buscando && <p className="text-xs text-brand-n500 flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Buscando…</p>}
               {resultados.length > 0 && (
                 <ul className="rounded-xl border divide-y bg-white" style={BORDE}>

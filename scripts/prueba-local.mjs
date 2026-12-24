@@ -355,7 +355,7 @@ console.log('\nRegistro — clave, destino del login y cookie firmada');
   ok((await leerPerfilOk(v, 'uid-2', ahora)) === null, 'cookie de OTRO usuario → rechazada');
   ok((await leerPerfilOk(v.replace(/\.1\./, '.0.'), 'uid-1', ahora)) === null, 'cookie con la bandera manipulada → rechazada');
   ok((await leerPerfilOk('uid-1', 'uid-1', ahora)) === null, 'la cookie vieja (solo el id del usuario, sin firma) ya no sirve');
-  ok((await leerPerfilOk(v.slice(0, -2) + '00', 'uid-1', ahora)) === null, 'firma alterada → rechazada');
+  ok((await leerPerfilOk(v.slice(0, -1) + (v.endsWith('0') ? '1' : '0'), 'uid-1', ahora)) === null, 'firma alterada → rechazada');
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   ok((await firmarPerfilOk('uid-1', false)) === null && (await leerPerfilOk(v, 'uid-1', ahora)) === null, 'sin secreto configurado no se cachea nada (se consulta siempre)');
 
@@ -1372,6 +1372,28 @@ console.log('\nProyecto de inventario');
   await lin(bod3, uB2, null, 1, 'nuevo', nuevoId(), { prop: P3.propuesto_id });
   ok((await fallo(() => lin(bod3, uB2, IM1.id, 1, 'nuevo', nuevoId(), { prop: P3.propuesto_id })))?.hint === 'datos', 'o un material o un propuesto, no los dos');
 
+  // Código desconocido: se vincula a un producto existente (parte G)
+  const EAN = '7801234567890';
+  const mpc = (uid, c) => por(uid, `select * from material_por_codigo($1)`, [c]);
+  ok((await mpc(bodeguero2, EAN)).rows.length === 0, 'código inexistente: no encuentra nada (se abre «crear o agregar a uno existente»)');
+  ok((await mpc(bodeguero2, 'iv-m1')).rows[0]?.o_id === IM1.id, 'se encuentra por código sin importar mayúsculas');
+  ok(!JSON.stringify((await mpc(bodeguero2, 'IV-M1')).rows[0]).match(/stock/i), 'material_por_codigo no devuelve stock (conteo a ciegas)');
+  ok((await t.codigo(() => t.como(null, () => sql(`select * from material_por_codigo($1)`, [EAN])))) === '42501', 'sin sesión no se busca por código → 42501');
+  const vin = (uid, mat, cod, proy = p.id) => por(uid, `select inventario_vincular_codigo($1, $2, $3) r`, [proy, mat, cod]);
+  ok((await t.codigo(() => vin(ajeno, IM1.id, EAN))) === '42501', 'quien no participa no vincula códigos → 42501');
+  ok((await fallo(() => vin(bodeguero2, IM1.id, 'ab')))?.hint === 'datos', 'un código demasiado corto → datos');
+  ok((await fallo(() => vin(bodeguero2, 999999, EAN)))?.hint === 'datos', 'a un material inexistente → datos');
+  const v1 = (await vin(bodeguero2, IM1.id, EAN)).rows[0].r;
+  ok(v1.ya_vinculado === false && (await mpc(bod3, EAN)).rows[0]?.o_id === IM1.id, 'se vincula el código y desde ese momento se reconoce (también para otra persona)');
+  ok((await vin(bod3, IM1.id, EAN)).rows[0].r.ya_vinculado === true, 'vincular lo mismo otra vez no duplica (reintento sin señal)');
+  ok((await fallo(() => vin(bod3, IM2.id, EAN)))?.hint === 'existe', 'un código que ya es de otro material no se pisa → existe');
+  await t.db.query(`update materiales set codigo_barras = '7809999999999' where id = $1`, [IM2.id]);
+  ok((await mpc(bodeguero2, '7809999999999')).rows[0]?.o_id === IM2.id, 'también se encuentra por el código de barras guardado en el material');
+  ok((await fallo(() => vin(bodeguero2, IM1.id, '7809999999999')))?.hint === 'existe', 'y ese código de barras tampoco se vincula a otro material');
+  ok((await por(bodeguero2, `select * from material_codigos`)).rows.length === 0, 'quien cuenta no lee la tabla de vínculos (solo quien gestiona)');
+  ok((await t.codigo(() => por(bodeguero2, `insert into material_codigos (material_id, codigo) values ($1, 'XYZ123')`, [IM1.id]))) === '42501', 'tampoco se escribe directo → 42501');
+  ok((await t.una(`select count(*)::int n from inventario_bitacora where proyecto_id = $1 and accion = 'codigo_vinculado' and usuario_nombre is not null`, [p.id])).n === 1, 'el vínculo queda en la bitácora con quién lo hizo');
+
   // Terminar ubicaciones y zonas
   ok((await t.codigo(() => por(bodeguero2, `select inventario_terminar_ubicacion($1, $2)`, [p.id, uB1]))) === '42501', 'nadie termina una ubicación de otra zona → 42501');
   await por(bodeguero2, `select inventario_terminar_ubicacion($1, $2)`, [p.id, uA1]);
@@ -1530,6 +1552,7 @@ console.log('\nProyecto de inventario');
   const p4c = (await por(ayudante2, `select * from inventario_cambiar_estado($1, 'en_conteo')`, [p4.id])).rows[0];
   const stockAntesAn = await stockDe(IM1.id);
   await por(encargado2, `select inventario_anular($1, 'se hará más adelante')`, [p4.id]);
+  ok((await fallo(() => por(bodeguero2, `select inventario_vincular_codigo($1, $2, '7805555555555')`, [p.id, IM1.id])))?.hint === 'estado', 'con el inventario ya cerrado no se vinculan códigos');
   ok((await t.una(`select estado from conteo_sesiones where id = $1`, [p4c.sesion_id])).estado === 'anulada' && (await stockDe(IM1.id)) === stockAntesAn, 'anular un inventario en conteo anula su sesión y no toca el stock');
 }
 
@@ -1694,6 +1717,44 @@ console.log('\nClasificación ABC y conteo cíclico');
   const L2 = (await svc2(`insert into lugares (nombre, tipo) values ('Bodega vacía', 'bodega') returning id`)).rows[0].id;
   ok((await fallo(() => por(ayudante2, `select conteo_ciclico_crear($1)`, [L2])))?.hint === 'nada_pendiente', 'Cíclico: sin nada vencido → «nada pendiente»');
   ok((await descuadre()) === 0, 'Cíclico: sin descuadres al final');
+}
+
+// ── Reconocimiento por foto (Grok): solo la interpretación y los errores; la API real NO se llama en pruebas ──
+console.log('\nReconocimiento por foto');
+{
+  const { leerDescripcion, describirFoto, ErrorReconocimiento, reconocimientoConfigurado } = await import('../lib/inventario/reconocer.ts');
+  const d = leerDescripcion('Claro:\n```json\n{"producto":"Interruptor termomagnético 2P","marca":"Legrand","referencia":null,"medidas":"16 A","texto_visible":"C16","palabras_clave":["interruptor","termomagnético","16A",3],"codigo_barras":null}\n```');
+  ok(d?.producto === 'Interruptor termomagnético 2P' && d.marca === 'Legrand' && d.referencia === null && d.palabras_clave.length === 3, 'se lee el JSON aunque venga dentro de un bloque de texto; ignora claves que no son texto');
+  ok(leerDescripcion('no se ve nada') === null && leerDescripcion('{roto') === null, 'una respuesta sin JSON válido no se interpreta (no se inventa)');
+  ok(leerDescripcion('{"producto":"x","palabras_clave":"no es lista"}')?.palabras_clave.length === 0, 'palabras_clave que no es lista queda vacía');
+  const antes = process.env.XAI_API_KEY; const antesGroq = process.env.GROQ_API_KEY; const fetchReal = globalThis.fetch;
+  delete process.env.XAI_API_KEY; delete process.env.GROQ_API_KEY;
+  ok(reconocimientoConfigurado() === false, 'sin XAI_API_KEY ni GROQ_API_KEY el reconocimiento figura como no configurado');
+  const e0 = await fallo(() => describirFoto('data:image/jpeg;base64,AAAA'));
+  ok(e0 instanceof ErrorReconocimiento && e0.estado === 503, 'sin clave: error claro (503) y no se llama a ningún servicio');
+  process.env.XAI_API_KEY = 'clave-de-prueba';
+  let pedido = null;
+  const responder = (status, cuerpo) => { globalThis.fetch = async (url, init) => { pedido = { url: String(url), init, cuerpo: JSON.parse(init.body) }; return { status, ok: status >= 200 && status < 300, json: async () => cuerpo }; }; };
+  responder(200, { choices: [{ message: { content: '{"producto":"cable THHN","palabras_clave":["cable","THHN"],"marca":null,"referencia":null,"medidas":"12 AWG","texto_visible":null,"codigo_barras":null}' } }] });
+  const ok1 = await describirFoto('data:image/jpeg;base64,AAAA');
+  ok(ok1.producto === 'cable THHN' && pedido.url === 'https://api.x.ai/v1/chat/completions', 'con respuesta válida devuelve la descripción (endpoint de xAI)');
+  ok(pedido.init.headers.Authorization === 'Bearer clave-de-prueba' && pedido.cuerpo.store === false, 'la clave va solo en el encabezado y se pide sin guardar historial');
+  const partes = pedido.cuerpo.messages[1].content;
+  ok(partes.some((p) => p.type === 'image_url') && !JSON.stringify(pedido.cuerpo).match(/stock|precio|cantidad/i), 'solo viaja la foto: nada de stock, precios ni catálogo');
+  responder(401, {}); ok((await fallo(() => describirFoto('data:image/jpeg;base64,AAAA')))?.estado === 502, 'clave inválida → error claro, no se cae');
+  responder(429, {}); ok((await fallo(() => describirFoto('data:image/jpeg;base64,AAAA')))?.estado === 503, 'sin saldo o saturado → 503 con mensaje para buscar por nombre');
+  responder(200, { choices: [{ message: { content: 'no sé' } }] }); ok((await fallo(() => describirFoto('data:image/jpeg;base64,AAAA')))?.estado === 502, 'respuesta ininteligible → error, sin sugerencias inventadas');
+  globalThis.fetch = async () => { throw new Error('red'); }; ok((await fallo(() => describirFoto('data:image/jpeg;base64,AAAA')))?.estado === 502, 'sin red → error claro');
+  // Sin clave de xAI se usa la de Groq (la del importador), con su propio endpoint y sin el parámetro store
+  delete process.env.XAI_API_KEY; process.env.GROQ_API_KEY = 'clave-groq-de-prueba';
+  ok(reconocimientoConfigurado() === true, 'con solo GROQ_API_KEY también queda configurado');
+  responder(200, { choices: [{ message: { content: '{"producto":"tubo conduit","palabras_clave":["tubo"]}' } }] });
+  ok((await describirFoto('data:image/jpeg;base64,AAAA')).producto === 'tubo conduit' && pedido.url === 'https://api.groq.com/openai/v1/chat/completions' && pedido.init.headers.Authorization === 'Bearer clave-groq-de-prueba' && !('store' in pedido.cuerpo), 'con Groq usa su endpoint y su clave');
+  process.env.XAI_API_KEY = 'clave-de-prueba';
+  responder(200, { choices: [{ message: { content: '{"producto":"x","palabras_clave":[]}' } }] }); await describirFoto('data:image/jpeg;base64,AAAA');
+  ok(pedido.url.startsWith('https://api.x.ai/') , 'si hay clave de xAI, esa tiene prioridad');
+  if (antesGroq === undefined) delete process.env.GROQ_API_KEY; else process.env.GROQ_API_KEY = antesGroq;
+  globalThis.fetch = fetchReal; if (antes === undefined) delete process.env.XAI_API_KEY; else process.env.XAI_API_KEY = antes;
 }
 
 cerrar();

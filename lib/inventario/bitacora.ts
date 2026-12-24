@@ -19,6 +19,7 @@ export const NOMBRE_ACCION: Record<string, string> = {
   producto_crear: 'Se creó el material de un producto nuevo',
   producto_asociar: 'Se asoció un producto nuevo a uno existente',
   producto_descartar: 'Se descartó un producto nuevo',
+  codigo_vinculado: 'Se agregó un código a un producto existente',
   decisiones: 'El jefe tomó decisiones',
   reconteo_pedido: 'Se pidió un reconteo',
   cierre_parcial: 'Cierre parcial (quedó en reconteo)',
@@ -41,6 +42,7 @@ export function detalleBitacora(e: EntradaBitacora): string {
   else if (e.accion === 'reconteo_pedido' && d) partes.push(`${d.items ?? 0} ítem(s)`)
   else if (e.accion === 'decisiones' && Array.isArray(d)) partes.push(`${d.length} decisión(es)`)
   else if (e.accion === 'producto_propuesto' && d?.descripcion) partes.push(`${d.descripcion} (${d.unidad ?? ''})`)
+  else if (e.accion === 'codigo_vinculado' && d?.codigo) partes.push(`${d.codigo} → ${d.material ?? ''}`)
   else if (d && typeof d.nombre === 'string') partes.push(d.nombre)
   if (e.nota) partes.push(e.nota)
   return partes.join(' · ')
