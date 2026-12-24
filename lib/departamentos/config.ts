@@ -75,33 +75,39 @@ const BODEGA: DeptConfig = {
   grad: ['#1E3A8A', '#2563EB'],
   acento: A.azul,
   acciones: [
+    { href: '/ingresos',              Icon: PackagePlus, titulo: 'Ingresos',              desc: 'Recepción de mercadería con guía',    modulo: 'materiales',   acento: A.azul },
+    { href: '/solicitudes/nueva',     Icon: ShoppingCart,titulo: 'Solicitud de compra',   desc: 'Pedir material al proveedor',         modulo: 'compras',      acento: A.verde },
+    { href: '/picking',               Icon: ListChecks,  titulo: 'Preparar pedidos',      desc: 'Picking por ubicación y despacho',    modulo: 'pedidos_bodega', acento: A.naranja },
     { href: '/salidas/nueva',         Icon: PackageOpen, titulo: 'Nuevo despacho',        desc: 'Salida de materiales a una obra',     modulo: 'movimientos',  acento: A.azul },
     { href: '/entregas/nueva',        Icon: Handshake,   titulo: 'Entrega por mano',      desc: 'Sin proyecto, descuenta stock',       modulo: 'movimientos',  acento: A.cian },
-    { href: '/movimientos',           Icon: ArrowUpDown, titulo: 'Registrar movimiento',  desc: 'Entrada, ajuste o devolución',        modulo: 'movimientos',  acento: A.violeta },
-    { href: '/solicitudes/nueva',     Icon: ShoppingCart,titulo: 'Solicitud de compra',   desc: 'Pedir material al proveedor',         modulo: 'compras',      acento: A.verde },
     { href: '/herramientas/entregar', Icon: HardHat,     titulo: 'Entregar herramientas', desc: 'Comprobante + responsable',           modulo: 'herramientas', acento: A.naranja },
-    { href: '/etiquetas',             Icon: Tag,         titulo: 'Imprimir etiqueta',     desc: 'Pallets, racks y cajones',            modulo: 'etiquetas',    acento: A.ambar },
-    { href: '/ubicaciones',           Icon: MapPin,      titulo: 'Ubicaciones',           desc: 'Estantes, nombres y rótulos QR',      modulo: 'materiales',   acento: A.teal },
-    { href: '/ingresos',              Icon: PackagePlus, titulo: 'Ingresos',              desc: 'Recepción de mercadería con guía',    modulo: 'materiales',   acento: A.azul },
-    { href: '/picking',               Icon: ListChecks,  titulo: 'Preparar pedidos',      desc: 'Picking por ubicación y despacho',    modulo: 'pedidos_bodega', acento: A.naranja },
+    { href: '/movimientos',           Icon: ArrowUpDown, titulo: 'Registrar movimiento',  desc: 'Entrada, ajuste o devolución',        modulo: 'movimientos',  acento: A.violeta },
     { href: '/conteo',                Icon: ClipboardCheck, titulo: 'Conteo de inventario', desc: 'Contar por estante desde el celular', modulo: 'materiales',   acento: A.verde },
     { href: '/inventario',            Icon: ClipboardList, titulo: 'Proyecto de inventario', desc: 'Planificar y contar el inventario general', modulo: 'inventario_general', acento: A.teal },
+    { href: '/ubicaciones',           Icon: MapPin,      titulo: 'Ubicaciones',           desc: 'Estantes, nombres y rótulos QR',      modulo: 'materiales',   acento: A.teal },
+    { href: '/etiquetas',             Icon: Tag,         titulo: 'Imprimir etiqueta',     desc: 'Pallets, racks y cajones',            modulo: 'etiquetas',    acento: A.ambar },
   ],
   herramientas: [
-    { titulo: 'Inventario', items: [
+    { titulo: 'Catálogo y ubicaciones', items: [
       { href: '/materiales',   Icon: Package, titulo: 'Materiales',   desc: 'Stock, precios y ubicaciones', modulo: 'materiales' },
       { href: '/herramientas', Icon: Wrench,  titulo: 'Herramientas', desc: 'Estado y ubicación de equipos', modulo: 'herramientas' },
       { href: '/importar',     Icon: Upload,  titulo: 'Importar',     desc: 'Carga masiva desde Excel/CSV', modulo: 'materiales' },
     ]},
-    { titulo: 'Operación diaria', items: [
-      { href: '/salidas',      Icon: PackageOpen, titulo: 'Despachos',   desc: 'Vales de despacho VD-AAAA', modulo: 'movimientos' },
-      { href: '/movimientos',  Icon: ArrowUpDown, titulo: 'Movimientos', desc: 'Historial de entradas y salidas', modulo: 'movimientos' },
-      { href: '/pedidos-bodega', Icon: Truck,     titulo: 'Pedidos a bodega', desc: 'Pedidos internos de Supervisores/Visitadores', modulo: 'pedidos_bodega' },
-      { href: '/solicitudes-ajuste', Icon: RotateCcw, titulo: 'Ajustes de inventario', desc: 'Correcciones de stock con aprobación', modulo: 'solicitudes_ajuste' },
-    ]},
-    { titulo: 'Compras', items: [
+    { titulo: 'Entradas', items: [
       { href: '/solicitudes', Icon: ShoppingCart, titulo: 'Compras',     desc: 'Solicitudes SC-AAAA', modulo: 'compras' },
       { href: '/proveedores', Icon: Building2,    titulo: 'Proveedores', desc: 'Contactos y catálogo', modulo: 'proveedores' },
+      { href: '/ingresos',    Icon: PackagePlus,  titulo: 'Ingresos',    desc: 'Recepción de mercadería con guía', modulo: 'materiales' },
+    ]},
+    { titulo: 'Salidas', items: [
+      { href: '/pedidos-bodega', Icon: Truck,       titulo: 'Pedidos a bodega', desc: 'Pedidos internos de Supervisores/Visitadores', modulo: 'pedidos_bodega' },
+      { href: '/picking',        Icon: ListChecks,  titulo: 'Preparar pedidos', desc: 'Picking por ubicación y despacho', modulo: 'pedidos_bodega' },
+      { href: '/salidas',        Icon: PackageOpen, titulo: 'Despachos',        desc: 'Vales de despacho VD-AAAA', modulo: 'movimientos' },
+    ]},
+    { titulo: 'Control de inventario', items: [
+      { href: '/movimientos',        Icon: ArrowUpDown,    titulo: 'Movimientos',        desc: 'Historial de entradas y salidas', modulo: 'movimientos' },
+      { href: '/conteo',             Icon: ClipboardCheck, titulo: 'Conteo por zona',    desc: 'Contar por estante desde el celular', modulo: 'materiales' },
+      { href: '/inventario',         Icon: ClipboardList,  titulo: 'Inventario general', desc: 'Plan, conteo, ABC y cíclico', modulo: 'inventario_general' },
+      { href: '/solicitudes-ajuste', Icon: RotateCcw,      titulo: 'Ajustes de stock',   desc: 'Correcciones de stock con aprobación', modulo: 'solicitudes_ajuste' },
     ]},
     { titulo: 'Apoyo', items: [
       { href: '/trabajadores', Icon: Users, titulo: 'Trabajadores', desc: 'Personal y herramientas asignadas', modulo: 'trabajadores' },

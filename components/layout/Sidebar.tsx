@@ -20,7 +20,7 @@ import ConectadosDropdown from '@/components/mensajeria/ConectadosDropdown'
 import type { LucideIcon } from 'lucide-react'
 import type { PerfilDirectorio } from '@/types'
 
-interface NavLink  { href: string; Icon: LucideIcon; label: string; modulo?: Modulo; badge?: number; enDesarrollo?: boolean }
+interface NavLink  { href: string; Icon: LucideIcon; label: string; modulo?: Modulo; badge?: number; enDesarrollo?: boolean; /** subtítulo que agrupa enlaces dentro de un área (se muestra al cambiar) */ grupo?: string }
 interface NavGroup { section: string; links: NavLink[] }
 
 // Iniciales para el avatar del usuario con sesión iniciada (ej. "Ana Torres" → "AT").
@@ -31,6 +31,9 @@ function inicialesDe(nombreCompleto: string): string {
 }
 
 // modulo: undefined = siempre visible para cualquier perfil (ej. Inicio).
+// Menú por ÁREAS, como CH y L Gestión (Operaciones, Personas, Base común…). Dentro de cada área, los enlaces siguen el
+// orden del trabajo; en Bodega, el flujo estándar de los WMS (SAP EWM, Oracle WMS) y SCOR:
+// stock y ubicaciones → entradas → salidas → control de inventario.
 const NAV: NavGroup[] = [
   {
     section: 'Principal',
@@ -39,69 +42,54 @@ const NAV: NavGroup[] = [
       { href: '/mensajes',   Icon: MessageCircle,   label: 'Mensajes' },
       { href: '/itinerario', Icon: CalendarCheck2,  label: 'Itinerario' },
       { href: '/dashboard',  Icon: LayoutDashboard, label: 'Métricas', modulo: 'metricas' },
+      { href: '/agente',     Icon: Bot,             label: 'Agente IA', modulo: 'agente' },
     ],
   },
   {
-    section: 'Obras',
+    section: 'Operaciones',
     links: [
-      { href: '/proyectos',          Icon: ClipboardList, label: 'Obras',                  modulo: 'proyectos' },
-      { href: '/avance-obra',        Icon: ListChecks,    label: 'Avance de obra',         modulo: 'avance_obra' },
-      { href: '/checklists-terreno', Icon: Camera,        label: 'Checklists de terreno',  modulo: 'checklists_terreno' },
+      { href: '/proyectos',          Icon: ClipboardList, label: 'Obras',                 modulo: 'proyectos',          grupo: 'Obras y terreno' },
+      { href: '/avance-obra',        Icon: ListChecks,    label: 'Avance de obra',        modulo: 'avance_obra',        grupo: 'Obras y terreno' },
+      { href: '/checklists-terreno', Icon: Camera,        label: 'Checklists de terreno', modulo: 'checklists_terreno', grupo: 'Obras y terreno' },
+      { href: '/checklist',          Icon: CheckSquare,   label: 'Checklist tablero',     modulo: 'checklist',          grupo: 'Obras y terreno' },
+      { href: '/verificacion-ric',      Icon: ShieldCheck,    label: 'Verificación RIC',      modulo: 'verificacion_ric',      grupo: 'Calidad y seguridad' },
+      { href: '/checklist-drs',         Icon: ClipboardCheck, label: 'Checklist DRS',         modulo: 'checklist_drs',         grupo: 'Calidad y seguridad' },
+      { href: '/pruebas-alimentadores', Icon: Zap,            label: 'Test de alimentadores', modulo: 'pruebas_alimentadores', grupo: 'Calidad y seguridad' },
+      { href: '/prevencion-riesgos',    Icon: ShieldAlert,    label: 'Inspección de riesgos', modulo: 'prevencion_riesgos',    grupo: 'Calidad y seguridad' },
     ],
   },
   {
-    section: 'Inventario',
+    section: 'Bodega',
     links: [
-      { href: '/materiales',   Icon: Package,     label: 'Materiales',   modulo: 'materiales' },
-      { href: '/herramientas', Icon: Wrench,      label: 'Herramientas', modulo: 'herramientas' },
-      { href: '/movimientos',  Icon: ArrowUpDown, label: 'Movimientos',  modulo: 'movimientos' },
-      { href: '/importar',     Icon: Upload,      label: 'Importar',     modulo: 'materiales' },
-      { href: '/ubicaciones',  Icon: MapPin,      label: 'Ubicaciones',  modulo: 'materiales' },
-      { href: '/conteo',       Icon: ClipboardCheck, label: 'Conteo de inventario', modulo: 'materiales' },
-      { href: '/inventario',   Icon: ClipboardList, label: 'Proyecto de inventario', modulo: 'inventario_general' },
-      { href: '/ingresos',     Icon: PackagePlus, label: 'Ingresos',     modulo: 'materiales' },
-      { href: '/picking',      Icon: ListChecks,  label: 'Preparar pedidos', modulo: 'pedidos_bodega' },
-    ],
-  },
-  {
-    section: 'Operación',
-    links: [
-      { href: '/salidas',               Icon: PackageOpen, label: 'Despachos',             modulo: 'movimientos' },
-      { href: '/entregas/nueva',        Icon: Handshake,   label: 'Entrega por mano',      modulo: 'movimientos' },
-      { href: '/herramientas/entregar', Icon: HardHat,     label: 'Entregar herramientas', modulo: 'herramientas' },
-      { href: '/pedidos-bodega',        Icon: Truck,       label: 'Pedidos a bodega',      modulo: 'pedidos_bodega' },
-      { href: '/solicitudes-ajuste',    Icon: RotateCcw,   label: 'Ajustes de inventario', modulo: 'solicitudes_ajuste' },
-    ],
-  },
-  {
-    section: 'Abastecimiento',
-    links: [
-      { href: '/solicitudes', Icon: ShoppingCart, label: 'Compras',     modulo: 'compras' },
-      { href: '/proveedores', Icon: Building2,    label: 'Proveedores', modulo: 'proveedores' },
-    ],
-  },
-  {
-    section: 'Verificaciones',
-    links: [
-      { href: '/verificacion-ric',      Icon: ShieldCheck,    label: 'Verificación RIC',      modulo: 'verificacion_ric' },
-      { href: '/checklist-drs',         Icon: ClipboardCheck, label: 'Checklist DRS',         modulo: 'checklist_drs' },
-      { href: '/pruebas-alimentadores', Icon: Zap,            label: 'Test de alimentadores', modulo: 'pruebas_alimentadores' },
-      { href: '/prevencion-riesgos',    Icon: ShieldAlert,    label: 'Inspección de riesgos', modulo: 'prevencion_riesgos' },
-    ],
-  },
-  {
-    section: 'Recursos',
-    links: [
-      { href: '/recursos',  Icon: Calculator,  label: 'Recursos técnicos', modulo: 'recursos_tecnicos' },
-      { href: '/checklist', Icon: CheckSquare, label: 'Checklist tablero', modulo: 'checklist' },
-      { href: '/etiquetas', Icon: Tag,         label: 'Etiquetas',         modulo: 'etiquetas' },
-      { href: '/agente',    Icon: Bot,         label: 'Agente IA',         modulo: 'agente' },
+      { href: '/materiales',   Icon: Package,     label: 'Materiales',   modulo: 'materiales',   grupo: 'Stock y ubicaciones' },
+      { href: '/herramientas', Icon: Wrench,      label: 'Herramientas', modulo: 'herramientas', grupo: 'Stock y ubicaciones' },
+      { href: '/ubicaciones',  Icon: MapPin,      label: 'Ubicaciones',  modulo: 'materiales',   grupo: 'Stock y ubicaciones' },
+      { href: '/etiquetas',    Icon: Tag,         label: 'Etiquetas',    modulo: 'etiquetas',    grupo: 'Stock y ubicaciones' },
+      { href: '/importar',     Icon: Upload,      label: 'Importar',     modulo: 'materiales',   grupo: 'Stock y ubicaciones' },
+      { href: '/solicitudes',  Icon: ShoppingCart, label: 'Compras',              modulo: 'compras',    grupo: 'Entradas' },
+      { href: '/ingresos',     Icon: PackagePlus,  label: 'Ingresos (recepción)', modulo: 'materiales', grupo: 'Entradas' },
+      { href: '/pedidos-bodega',        Icon: Truck,       label: 'Pedidos a bodega',      modulo: 'pedidos_bodega', grupo: 'Salidas' },
+      { href: '/picking',               Icon: ListChecks,  label: 'Preparar pedidos',      modulo: 'pedidos_bodega', grupo: 'Salidas' },
+      { href: '/salidas',               Icon: PackageOpen, label: 'Despachos',             modulo: 'movimientos',    grupo: 'Salidas' },
+      { href: '/entregas/nueva',        Icon: Handshake,   label: 'Entrega por mano',      modulo: 'movimientos',    grupo: 'Salidas' },
+      { href: '/herramientas/entregar', Icon: HardHat,     label: 'Entregar herramientas', modulo: 'herramientas',   grupo: 'Salidas' },
+      { href: '/movimientos',        Icon: ArrowUpDown,    label: 'Movimientos',        modulo: 'movimientos',        grupo: 'Control de inventario' },
+      { href: '/conteo',             Icon: ClipboardCheck, label: 'Conteo por zona',    modulo: 'materiales',         grupo: 'Control de inventario' },
+      { href: '/inventario',         Icon: ClipboardList,  label: 'Inventario general', modulo: 'inventario_general', grupo: 'Control de inventario' },
+      { href: '/solicitudes-ajuste', Icon: RotateCcw,      label: 'Ajustes de stock',   modulo: 'solicitudes_ajuste', grupo: 'Control de inventario' },
     ],
   },
   {
     section: 'Personas',
     links: [
       { href: '/trabajadores', Icon: Users, label: 'Trabajadores', modulo: 'trabajadores' },
+    ],
+  },
+  {
+    section: 'Base común',
+    links: [
+      { href: '/proveedores', Icon: Building2,  label: 'Proveedores',       modulo: 'proveedores' },
+      { href: '/recursos',    Icon: Calculator, label: 'Recursos técnicos', modulo: 'recursos_tecnicos' },
     ],
   },
 ]
@@ -251,16 +239,20 @@ export function SidebarContent({ perfil, puedeSimular = false, verComo = null, v
                     {group.section}
                   </div>
                 )}
-                {abierta && group.links.map(({ href, Icon, label, badge, enDesarrollo: enDev }) => {
+                {abierta && group.links.map(({ href, Icon, label, badge, enDesarrollo: enDev, grupo }, i) => {
                   const active = esLinkActivo(href)
+                  const subtitulo = grupo && grupo !== group.links[i - 1]?.grupo && (group.links[i - 1] || group.links.some(x => x.grupo && x.grupo !== grupo)) ? grupo : null
                   return (
-                    <Link key={href} href={href} onClick={onNav}
+                    <div key={href}>
+                    {subtitulo && <div className="px-4 pt-2 pb-0.5 text-[10px] font-medium" style={{ color: '#6B7480' }}>{subtitulo}</div>}
+                    <Link href={href} onClick={onNav}
                       className={`nav-link ${active ? 'active' : ''}`}>
                       <Icon size={15} strokeWidth={2} className="flex-shrink-0" />
                       <span className="flex-1">{label}</span>
                       {enDev && <span className="text-[9px] uppercase tracking-wide rounded px-1 py-0.5" style={{ background: 'rgba(240,192,0,.18)', color: '#F0C000' }}>En desarrollo</span>}
                       {!!badge && <span className="badge badge-red text-[10px] px-1.5">{badge}</span>}
                     </Link>
+                    </div>
                   )
                 })}
               </div>
